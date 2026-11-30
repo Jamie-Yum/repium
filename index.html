@@ -60,8 +60,6 @@ p{margin:0} ul{margin:0;padding:0} a{color:inherit}
   }
 }
 
-/* 시안 도구 */
-.draft{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;align-items:center;gap:10px;font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;background:var(--ink);color:var(--mist);padding:7px 12px;border-radius:3px;box-shadow:0 6px 24px rgba(0,0,0,.18)}
 
 /* 사진 자리 */
 .photo{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--photo-a) 0%,var(--photo-a) 54%,var(--photo-b) 54.3%,var(--photo-c) 100%);max-width:100%}
@@ -216,7 +214,6 @@ footer{border-top:1px solid var(--line);padding-block:28px 72px;display:flex;jus
 
 </head>
 <body>
-<div class="draft" id="draftBadge">시안 · 사진과 숫자는 자리 표시</div>
 
 <header id="hdr">
   <div class="wrap nav">
@@ -488,7 +485,6 @@ rpc('rp_public').then(d=>{
   const n=f.members??d.members.length; if(n)document.getElementById('fMembers').textContent=n;
   if(d.members.length)strip.innerHTML=d.members.map(card).join('');
   drawTimeline(f.since||2011,d.timeline);
-  if(d.members.length||d.timeline.length)document.getElementById('draftBadge').hidden=true;
 }).catch(()=>{});
 
 // 문의
