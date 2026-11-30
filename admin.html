@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Re:PIUM 관리자</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="rp-ui.css">
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <a class="logo" href="index.html">Re:PIUM<small>관리자</small></a>
+  <nav class="tabs" id="tabs" role="tablist" hidden>
+    <button role="tab" data-t="members" aria-selected="true">멤버<span class="badge" id="bMembers" hidden></span></button>
+    <button role="tab" data-t="photos" aria-selected="false">사진<span class="badge" id="bPhotos" hidden></span></button>
+    <button role="tab" data-t="inquiries" aria-selected="false">문의<span class="badge" id="bInq" hidden></span></button>
+    <button role="tab" data-t="settings" aria-selected="false">설정</button>
+  </nav>
+</div></div>
+
+<main class="wrap" id="app">
+  <form class="card form" id="login" style="max-width:380px;margin:60px auto">
+    <h1>관리자 로그인</h1>
+    <label for="pw">비밀번호<input id="pw" type="password" autocomplete="current-password" required></label>
+    <button class="btn pri" type="submit">로그인</button>
+    <p class="err" id="loginErr" hidden></p>
+  </form>
+</main>
+
+<script src="rp-common.js"></script>
+<script>
+let PW = '', D = null, TAB = 'members';
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const toast = m => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2200); };
+const fmt = s => s ? new Date(s).toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+const linkOf = t => new URL('member.html?k=' + t, location.href).href;
+
+async function copy(text, msg) {
+  try { await navigator.clipboard.writeText(text); toast(msg); }
+  catch (e) { prompt('아래 주소를 복사하세요', text); }
+}
+
+// ── 로그인 ──
+$('#login').addEventListener('submit', async e => {
+  e.preventDefault();
+  const pw = $('#pw').value;
+  try {
+    if (!await rpc('rp_auth', { pw })) throw new Error('비밀번호가 맞지 않습니다.');
+    PW = pw; try { localStorage.setItem('rp_admin_pw', pw); } catch (_) {}
+    start();
+  } catch (err) { const el = $('#loginErr'); el.textContent = err.message; el.hidden = false; }
+});
+(async () => {
+  let saved = ''; try { saved = localStorage.getItem('rp_admin_pw') || ''; } catch (_) {}
+  if (saved && await rpc('rp_auth', { pw: saved }).catch(() => false)) { PW = saved; start(); }
+})();
+
+async function start() {
+  $('#tabs').hidden = false;
+  document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { TAB = b.dataset.t; render(); });
+  await load();
+}
+async function load() { D = await rpc('rp_admin_data', { pw: PW }); render(); }
+
+function render() {
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === TAB)));
+  const badge = (id, n) => { const b = $(id); b.textContent = n; b.hidden = !n; };
+  badge('#bMembers', D.members.filter(m => m.draft).length);
+  badge('#bPhotos', D.photos.filter(p => p.status === '검토 대기').length);
+  badge('#bInq', D.inquiries.filter(i => i.status === '신규').length);
+  ({ members, photos, inquiries, settings })[TAB]();
+}
+
+// ── 멤버 ──
+const LABELS = { name: '이름', name_en: '영문 이름', title: '직함', company: '회사·소속', fields: '전문 분야', bio: '소개', quote: '리피움 한 문장', joined_year: '합류 연도', photo_url: '사진' };
+const show = (k, v) => k === 'fields' ? (v || []).join(', ') : k === 'photo_url' ? (v ? '<img class="thumb" src="' + esc(v) + '" alt="">' : '') : esc(v ?? '');
+
+function members() {
+  const pend = D.members.filter(m => m.draft);
+  app.innerHTML = `
+    <div class="bar"><div><h1>멤버</h1><p class="sub">편집 링크를 카톡으로 보내면 멤버가 직접 프로필을 채웁니다. 멤버가 보낸 수정은 승인해야 홈페이지에 반영됩니다.</p></div>
+      <button class="btn pri" id="add">멤버 추가</button></div>
+    ${pend.length ? `<h2>승인 대기 ${pend.length}건</h2><div class="list" style="margin-bottom:32px">${pend.map(m => `
+      <div class="card pending"><div class="bar" style="margin:0"><b>${esc(m.draft.name || m.name)}</b><span class="note">${fmt(m.draft_at)} 요청</span></div>
+        <div class="diff"><span class="h">항목</span><span class="h old">지금</span><span class="h">바뀔 내용</span>
+        ${Object.keys(LABELS).map(k => { const a = show(k, m[k]), b = show(k, m.draft[k]); return `<span>${LABELS[k]}</span><span class="old">${a}</span><span class="${a !== b ? 'chg' : ''}">${b}</span>`; }).join('')}</div>
+        <div class="acts" style="display:flex;gap:8px"><button class="btn pri sm" data-ok="${m.id}">승인</button><button class="btn sm warn" data-no="${m.id}">반려</button></div>
+      </div>`).join('')}</div>` : ''}
+    <div class="list" id="mlist">${D.members.map((m, i) => `
+      <div class="row">
+        ${m.photo_url ? `<img class="thumb" src="${esc(m.photo_url)}" alt="">` : '<div class="thumb"></div>'}
+        <div><div class="name">${esc(m.name) || '(이름 없음)'} <span class="pill ${m.is_public ? 'on' : ''}">${m.is_public ? '공개' : '비공개'}</span> ${m.draft ? '<span class="pill wait">승인 대기</span>' : ''}</div>
+          <div class="meta">${esc([m.title, m.company].filter(Boolean).join(' · '))}${m.fields?.length ? ' · ' + esc(m.fields.join(', ')) : ''}</div></div>
+        <div class="acts">
+          <button class="btn sm" data-up="${i}" ${i ? '' : 'disabled'} aria-label="위로">↑</button>
+          <button class="btn sm" data-down="${i}" ${i < D.members.length - 1 ? '' : 'disabled'} aria-label="아래로">↓</button>
+          <button class="btn sm" data-pub="${m.id}">${m.is_public ? '비공개로' : '공개로'}</button>
+          <button class="btn sm" data-edit="${m.id}">수정</button>
+          <button class="btn sm" data-link="${m.id}">편집 링크 복사</button>
+          <button class="btn sm" data-relink="${m.id}">링크 바꾸기</button>
+          <button class="btn sm warn" data-del="${m.id}">삭제</button>
+        </div>
+      </div>`).join('') || '<div class="empty">아직 멤버가 없습니다. 멤버 추가를 눌러 이름만 넣고, 편집 링크를 보내 주세요.</div>'}</div>`;
+
+  $('#add').onclick = () => editMember({});
+  app.onchange = null;
+  app.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const m = id => D.members.find(x => x.id === id);
+    try {
+      if (b.dataset.ok || b.dataset.no) { await rpc('rp_member_approve', { pw: PW, mid: b.dataset.ok || b.dataset.no, ok: !!b.dataset.ok }); toast(b.dataset.ok ? '승인했습니다' : '반려했습니다'); return load(); }
+      if (b.dataset.edit) return editMember(m(b.dataset.edit));
+      if (b.dataset.pub) { const x = m(b.dataset.pub); await rpc('rp_member_save', { pw: PW, d: { ...x, is_public: !x.is_public } }); return load(); }
+      if (b.dataset.link) return copy(linkOf(m(b.dataset.link).edit_token), '편집 링크를 복사했습니다');
+      if (b.dataset.relink) {
+        if (!await ask('링크를 바꾸면 예전 링크로는 더 이상 편집할 수 없습니다. 바꿀까요?')) return;
+        const t = await rpc('rp_member_token', { pw: PW, mid: b.dataset.relink }); await load(); return copy(linkOf(t), '새 링크를 복사했습니다');
+      }
+      if (b.dataset.del) {
+        if (!await ask(`'${m(b.dataset.del).name}' 멤버를 삭제할까요? 되돌릴 수 없습니다.`)) return;
+        await rpc('rp_member_delete', { pw: PW, mid: b.dataset.del }); toast('삭제했습니다'); return load();
+      }
+      if (b.dataset.up || b.dataset.down) {
+        const i = +(b.dataset.up ?? b.dataset.down), j = b.dataset.up ? i - 1 : i + 1, ids = D.members.map(x => x.id);
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+        await rpc('rp_member_order', { pw: PW, ids }); return load();
+      }
+    } catch (err) { toast(err.message); }
+  };
+}
+
+function ask(msg) {
+  return new Promise(ok => {
+    const w = document.createElement('div'); w.className = 'modal';
+    w.innerHTML = `<div style="max-width:420px"><p style="margin:0 0 20px">${esc(msg)}</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-a="0">취소</button><button class="btn pri" data-a="1">확인</button></div></div>`;
+    w.onclick = e => { const a = e.target.closest('[data-a]'); if (a || e.target === w) { w.remove(); ok(a?.dataset.a === '1'); } };
+    document.body.append(w);
+  });
+}
+
+function editMember(m) {
+  const w = document.createElement('div'); w.className = 'modal';
+  w.innerHTML = `<div><form class="form" id="mf">
+    <h2>${m.id ? '멤버 수정' : '멤버 추가'}</h2>
+    <div class="photo-pick"><img id="pv" src="${esc(m.photo_url || '')}" alt=""><label class="btn" style="display:inline-block">사진 고르기<input type="file" id="pf" accept="image/*,.heic" hidden></label><span class="note" id="pn"></span></div>
+    <div class="two"><label>이름<input id="f_name" value="${esc(m.name)}" maxlength="40" required></label><label>영문 이름<input id="f_name_en" value="${esc(m.name_en)}" maxlength="60"></label></div>
+    <div class="two"><label>직함<input id="f_title" value="${esc(m.title)}" maxlength="60"></label><label>회사·소속<input id="f_company" value="${esc(m.company)}" maxlength="60"></label></div>
+    <div class="two"><label>전문 분야 (쉼표로 최대 3개)<input id="f_fields" value="${esc((m.fields || []).join(', '))}"></label><label>합류 연도<input id="f_joined_year" inputmode="numeric" value="${esc(m.joined_year || '')}" maxlength="4"></label></div>
+    <label>소개 (150자)<textarea id="f_bio" maxlength="150">${esc(m.bio)}</textarea></label>
+    <label>리피움 한 문장 (60자)<input id="f_quote" value="${esc(m.quote)}" maxlength="60"></label>
+    <label class="chk"><input type="checkbox" id="f_pub" ${m.is_public ? 'checked' : ''}>홈페이지에 공개</label>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" type="button" id="cx">취소</button><button class="btn pri" type="submit">저장</button></div>
+  </form></div>`;
+  document.body.append(w);
+  let photo = m.photo_url || '';
+  w.querySelector('#cx').onclick = () => w.remove();
+  w.querySelector('#pf').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return; const n = w.querySelector('#pn');
+    try { n.textContent = '줄이는 중…'; const b = await compressImage(f, { max: 800, target: 150 * 1024, square: true });
+      n.textContent = `${kb(f.size)} → ${kb(b.size)} · 올리는 중…`; photo = await uploadPhoto(b, D.folder);
+      w.querySelector('#pv').src = photo; n.textContent = `${kb(f.size)} → ${kb(b.size)}`;
+    } catch (err) { n.textContent = err.message; }
+  };
+  w.querySelector('#mf').onsubmit = async e => {
+    e.preventDefault(); const v = id => w.querySelector('#f_' + id).value.trim();
+    try {
+      await rpc('rp_member_save', { pw: PW, d: { id: m.id || '', name: v('name'), name_en: v('name_en'), title: v('title'), company: v('company'),
+        fields: v('fields').split(',').map(s => s.trim()).filter(Boolean).slice(0, 3), bio: v('bio'), quote: v('quote'),
+        joined_year: v('joined_year'), photo_url: photo, is_public: w.querySelector('#f_pub').checked } });
+      w.remove(); toast('저장했습니다'); load();
+    } catch (err) { toast(err.message); }
+  };
+}
+
+// ── 사진 ──
+let PF = '검토 대기';
+function photos() {
+  const list = D.photos.filter(p => PF === '전체' || p.status === PF);
+  app.innerHTML = `
+    <div class="bar"><div><h1>사진</h1><p class="sub">멤버가 올린 옛 사진을 검토하고, 연도를 맞춰 '타임라인에 넣기'를 체크하면 홈페이지 지나온 시간에 나옵니다.</p></div>
+      <label class="btn pri" style="display:inline-block">사진 올리기<input type="file" id="up" accept="image/*,.heic" multiple hidden></label></div>
+    <div class="tabs" style="margin-bottom:18px">${['검토 대기', '승인', '숨김', '전체'].map(s => `<button data-pf="${s}" aria-selected="${s === PF}">${s} ${s === '전체' ? D.photos.length : D.photos.filter(p => p.status === s).length}</button>`).join('')}</div>
+    <p class="note" id="upn"></p>
+    <div class="grid">${list.map(p => `
+      <div class="ph"><img src="${esc(p.url)}" alt="${esc(p.caption)}" loading="lazy"><div class="in">
+        <span class="note">${esc(p.member_name || '관리자')} · ${fmt(p.created_at)}</span>
+        <div class="two"><label>연도<input data-y="${p.id}" inputmode="numeric" maxlength="4" value="${p.year ?? ''}"></label>
+          <label>상태<select data-s="${p.id}">${['검토 대기', '승인', '숨김'].map(s => `<option ${s === p.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label></div>
+        <label>설명<input data-c="${p.id}" maxlength="80" value="${esc(p.caption)}"></label>
+        <label class="chk"><input type="checkbox" data-tl="${p.id}" ${p.in_timeline ? 'checked' : ''}>타임라인에 넣기</label>
+        <button class="btn sm warn" data-pd="${p.id}">삭제</button>
+      </div></div>`).join('') || '<div class="empty">해당하는 사진이 없습니다.</div>'}</div>`;
+
+  app.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.pf) { PF = b.dataset.pf; return photos(); }
+    if (b.dataset.pd && await ask('이 사진을 삭제할까요?')) { await rpc('rp_photo_delete', { pw: PW, pid: b.dataset.pd }).catch(err => toast(err.message)); load(); }
+  };
+  app.onchange = async e => {
+    const t = e.target, d = {}; let id;
+    if (t.id === 'up') return uploadMany(t.files);
+    if ((id = t.dataset.y)) d.year = t.value.trim();
+    else if ((id = t.dataset.s)) { d.status = t.value; if (t.value === '승인' && !D.photos.find(p => p.id === id).in_timeline) d.in_timeline = true; }
+    else if ((id = t.dataset.c)) d.caption = t.value;
+    else if ((id = t.dataset.tl)) { d.in_timeline = t.checked; if (t.checked) d.status = '승인'; }
+    else return;
+    try { await rpc('rp_photo_update', { pw: PW, pid: id, d }); toast('저장했습니다'); const k = await rpc('rp_admin_data', { pw: PW }); D = k; render(); }
+    catch (err) { toast(err.message); }
+  };
+}
+async function uploadMany(files) {
+  const n = $('#upn'), year = prompt('몇 년도 사진인가요? (모르면 비워 두세요)') || '';
+  let i = 0, total = 0;
+  for (const f of files) {
+    i++; n.textContent = `${i}/${files.length} 줄이는 중…`;
+    try { const b = await compressImage(f, { max: 1600, target: 300 * 1024 }); total += b.size;
+      const url = await uploadPhoto(b, D.folder);
+      await rpc('rp_photo_add', { pw: PW, p_url: url, p_year: /^\d{4}$/.test(year) ? +year : null, p_caption: '' });
+    } catch (err) { toast(`${f.name}: ${err.message}`); }
+  }
+  n.textContent = `${files.length}장 올림 · 합계 ${kb(total)}`; PF = '승인'; load();
+}
+
+// ── 문의 ──
+function inquiries() {
+  app.innerHTML = `<h1>문의</h1><p class="sub">홈페이지 마지막 화면의 '함께 나누고 싶은 이야기가 있다면'으로 들어온 문의입니다.</p>
+    <div class="list">${D.inquiries.map(q => `
+      <div class="card ${q.status === '신규' ? 'pending' : ''}">
+        <div class="bar" style="margin-bottom:8px"><div><b>${esc(q.name)}</b> <span class="note">${esc(q.org)} · ${esc(q.email)}</span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span class="pill">${esc(q.kind)}</span><span class="note">${fmt(q.created_at)}</span></div></div>
+        <p style="white-space:pre-wrap;margin:0 0 14px">${esc(q.message)}</p>
+        <div class="two"><label>상태<select data-qs="${q.id}">${['신규', '확인', '완료'].map(s => `<option ${s === q.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+          <label>내부 메모<input data-qm="${q.id}" value="${esc(q.memo)}" placeholder="누가 어떻게 답했는지"></label></div>
+        <div style="display:flex;gap:8px;margin-top:10px"><button class="btn sm" data-qc="${esc(q.email)}">이메일 복사</button><button class="btn sm warn" data-qd="${q.id}">삭제</button></div>
+      </div>`).join('') || '<div class="empty">아직 들어온 문의가 없습니다.</div>'}</div>`;
+  const save = async id => {
+    try { await rpc('rp_inquiry_update', { pw: PW, iid: id, p_status: app.querySelector(`[data-qs="${id}"]`).value, p_memo: app.querySelector(`[data-qm="${id}"]`).value }); toast('저장했습니다'); load(); }
+    catch (err) { toast(err.message); }
+  };
+  app.onchange = e => { const id = e.target.dataset.qs || e.target.dataset.qm; if (id) save(id); };
+  app.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.qc) return copy(b.dataset.qc, '이메일을 복사했습니다');
+    if (b.dataset.qd && await ask('이 문의를 삭제할까요? 되돌릴 수 없습니다.')) { await rpc('rp_inquiry_delete', { pw: PW, iid: b.dataset.qd }); load(); }
+  };
+}
+
+// ── 설정 ──
+function settings() {
+  const f = D.facts || {};
+  app.innerHTML = `<h1>설정</h1><p class="sub">홈페이지 숫자와 문의 알림 받을 사람을 관리합니다.</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start">
+      <form class="card form" id="ff"><h2>홈페이지 숫자</h2>
+        <label>첫 모임 연도<input id="s_since" inputmode="numeric" value="${f.since ?? ''}"></label>
+        <label>이어온 햇수<input id="s_years" inputmode="numeric" value="${f.years ?? ''}"></label>
+        <label>멤버 수 (비우면 공개 멤버 수를 셉니다)<input id="s_members" inputmode="numeric" value="${f.members ?? ''}"></label>
+        <button class="btn pri" type="submit">저장</button></form>
+      <div class="card form"><h2>문의 알림 받을 이메일</h2>
+        <p class="note">새 문의가 오면 여기 있는 사람 모두에게 메일이 갑니다. 메일 발송은 도메인을 연결한 뒤에 켜집니다. 그 전에는 이 화면에서만 확인할 수 있습니다.</p>
+        <div class="list">${D.emails.map(m => `<div class="bar" style="margin:0"><span>${esc(m.email)}</span><button class="btn sm warn" data-er="${esc(m.email)}">빼기</button></div>`).join('') || '<span class="note">아직 없습니다.</span>'}</div>
+        <form class="bar" id="ef" style="margin:0;flex-wrap:nowrap"><input id="s_email" type="email" placeholder="이메일 주소" required><button class="btn" type="submit">추가</button></form>
+      </div>
+    </div>`;
+  const num = id => { const v = $('#' + id).value.trim(); return v ? +v : null; };
+  $('#ff').onsubmit = async e => { e.preventDefault(); await rpc('rp_facts_save', { pw: PW, v: { since: num('s_since'), years: num('s_years'), members: num('s_members') } }); toast('저장했습니다'); load(); };
+  $('#ef').onsubmit = async e => { e.preventDefault(); await rpc('rp_email_set', { pw: PW, p_email: $('#s_email').value, add: true }); load(); };
+  app.onclick = async e => { const b = e.target.closest('[data-er]'); if (b) { await rpc('rp_email_set', { pw: PW, p_email: b.dataset.er, add: false }); load(); } };
+  app.onchange = null;
+}
+</script>
+</body>
+</html>

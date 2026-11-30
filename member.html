@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Re:PIUM 내 프로필</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="rp-ui.css">
+<style>
+.wrap{max-width:720px}
+.preview{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;align-items:end;padding:20px;background:var(--soft);border-radius:12px}
+.preview img,.preview .blank{width:150px;aspect-ratio:3/4;object-fit:cover;border-radius:6px;background:var(--line)}
+.preview b{font-size:22px;font-weight:300;letter-spacing:-.03em;display:block}
+.preview q{display:block;margin-top:12px;font-size:15px;color:var(--ink)}
+.status{padding:12px 16px;border-radius:8px;font-size:14px;margin-bottom:20px}
+.status.wait{background:color-mix(in srgb,var(--warn) 10%,transparent);color:var(--warn)}
+.status.ok{background:color-mix(in srgb,var(--ok) 10%,transparent);color:var(--ok)}
+section+section{margin-top:56px}
+@media (max-width:520px){.preview{grid-template-columns:100px minmax(0,1fr)}.preview img,.preview .blank{width:100px}}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap"><span class="logo">Re:PIUM<small>내 프로필</small></span></div></div>
+<main class="wrap" id="app"><p class="note">불러오는 중…</p></main>
+
+<script src="rp-common.js"></script>
+<script>
+const K = new URLSearchParams(location.search).get('k') || '';
+const app = document.getElementById('app');
+let ME = null, photo = '';
+const toast = m => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2500); };
+
+async function load() {
+  try { ME = await rpc('rp_me', { token: K }); render(); }
+  catch (e) { app.innerHTML = '<h1>링크를 확인해 주세요</h1><p class="sub">편집 링크가 바뀌었거나 잘못 복사된 것 같습니다. 관리자에게 새 링크를 요청해 주세요.</p>'; }
+}
+
+function render() {
+  const d = ME.draft || ME.live; photo = d.photo_url || '';
+  app.innerHTML = `
+  <section>
+    <h1>${esc(ME.live.name || d.name || '')}님, 반갑습니다.</h1>
+    <p class="sub">이 링크는 본인만 쓰는 편집 주소입니다. 다른 사람에게 보내지 말아 주세요. 보내 주신 내용은 관리자가 확인한 뒤 홈페이지에 반영됩니다.</p>
+    ${ME.draft ? `<div class="status wait">수정 내용을 관리자가 확인하고 있습니다. 다시 고쳐서 보내도 됩니다.</div>` : ME.live.is_public ? `<div class="status ok">지금 홈페이지에 공개되어 있습니다.</div>` : ''}
+    <div class="preview" aria-label="홈페이지에 보이는 모습">
+      ${photo ? `<img id="pvImg" src="${esc(photo)}" alt="">` : '<div class="blank" id="pvImg"></div>'}
+      <div><b id="pvName"></b><span class="note" id="pvTitle"></span><br><span class="note" id="pvFields" style="color:var(--accent)"></span><q id="pvQuote"></q></div>
+    </div>
+    <form class="form" id="mf" style="margin-top:28px">
+      <div class="photo-pick"><label class="btn" style="display:inline-block">프로필 사진 ${photo ? '바꾸기' : '고르기'}<input type="file" id="pf" accept="image/*,.heic" hidden></label><span class="note" id="pn">얼굴이 잘 보이는 자연스러운 사진이면 좋습니다. 정사각형으로 잘라 자동으로 줄여 올립니다.</span></div>
+      <div class="two"><label>이름<input id="f_name" maxlength="40" required value="${esc(d.name)}"></label><label>영문 이름 (선택)<input id="f_name_en" maxlength="60" value="${esc(d.name_en)}"></label></div>
+      <div class="two"><label>직함<input id="f_title" maxlength="60" value="${esc(d.title)}" placeholder="예) 대표"></label><label>회사·소속<input id="f_company" maxlength="60" value="${esc(d.company)}"></label></div>
+      <div class="two"><label>전문 분야 (쉼표로 최대 3개)<input id="f_fields" value="${esc((d.fields || []).join(', '))}" placeholder="예) 제조, 브랜딩, 조직문화"></label><label>리피움 합류 연도<input id="f_joined_year" inputmode="numeric" maxlength="4" value="${esc(d.joined_year || '')}" placeholder="예) 2015"></label></div>
+      <label>짧은 소개<textarea id="f_bio" maxlength="150" placeholder="어떤 일을 하고, 요즘 어떤 고민을 하는지 편하게 적어 주세요.">${esc(d.bio)}</textarea><span class="count" data-for="f_bio"></span></label>
+      <label>나에게 리피움은 어떤 곳인가요? (한 문장)<input id="f_quote" maxlength="60" value="${esc(d.quote)}" placeholder="예) 답을 몰라도 괜찮은 몇 안 되는 자리"><span class="count" data-for="f_quote"></span></label>
+      <button class="btn pri" type="submit">관리자에게 보내기</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>함께한 사진 올리기</h2>
+    <p class="sub">리피움 모임 사진을 갖고 계시면 올려 주세요. 연도별로 모아 홈페이지 '지나온 시간'에 씁니다. 한 장에 300KB 이하로 자동으로 줄여 올리고, 사진 속 위치정보는 지웁니다.</p>
+    <div class="two" style="align-items:end"><label>몇 년도 사진인가요?<input id="py" inputmode="numeric" maxlength="4" placeholder="예) 2013"></label><label>한 줄 설명 (선택)<input id="pc" maxlength="80" placeholder="예) 첫 저녁 모임"></label></div>
+    <label class="btn" style="display:inline-block;margin-top:12px">사진 고르기 (여러 장 가능)<input type="file" id="pm" accept="image/*,.heic" multiple hidden></label>
+    <p class="note" id="pmn"></p>
+    <div class="grid" style="margin-top:16px">${ME.photos.map(p => `
+      <div class="ph"><img src="${esc(p.url)}" alt="" loading="lazy"><div class="in">
+        <span>${p.year ?? '연도 모름'} ${esc(p.caption)}</span>
+        <span class="pill ${p.status === '승인' ? 'on' : p.status === '검토 대기' ? 'wait' : ''}">${p.status}</span>
+        ${p.status === '검토 대기' ? `<button class="btn sm warn" data-del="${p.id}">빼기</button>` : ''}
+      </div></div>`).join('')}</div>
+  </section>`;
+
+  const f = app.querySelector('#mf'), v = id => app.querySelector('#f_' + id).value.trim();
+  const sync = () => {
+    app.querySelector('#pvName').textContent = v('name') || '이름';
+    app.querySelector('#pvTitle').textContent = [v('title'), v('company')].filter(Boolean).join(' · ');
+    app.querySelector('#pvFields').textContent = v('fields').split(',').map(s => s.trim()).filter(Boolean).slice(0, 3).join(' · ');
+    app.querySelector('#pvQuote').textContent = v('quote');
+    app.querySelectorAll('.count').forEach(c => { const el = app.querySelector('#' + c.dataset.for); c.textContent = `${el.value.length} / ${el.maxLength}`; });
+  };
+  f.oninput = sync; sync();
+
+  app.querySelector('#pf').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return; const n = app.querySelector('#pn');
+    try {
+      n.textContent = '사진을 줄이는 중…';
+      const b = await compressImage(file, { max: 800, target: 150 * 1024, square: true });
+      n.textContent = `${kb(file.size)} → ${kb(b.size)} · 올리는 중…`;
+      photo = await uploadPhoto(b, ME.folder);
+      const img = document.createElement('img'); img.id = 'pvImg'; img.src = photo; app.querySelector('#pvImg').replaceWith(img);
+      n.textContent = `${kb(file.size)} → ${kb(b.size)}로 줄여 올렸습니다. 아래 '관리자에게 보내기'를 눌러야 반영됩니다.`;
+    } catch (err) { n.textContent = err.message; }
+  };
+
+  f.onsubmit = async e => {
+    e.preventDefault();
+    try {
+      await rpc('rp_me_save', { token: K, d: { name: v('name'), name_en: v('name_en'), title: v('title'), company: v('company'),
+        fields: v('fields').split(',').map(s => s.trim()).filter(Boolean).slice(0, 3), bio: v('bio'), quote: v('quote'),
+        joined_year: v('joined_year'), photo_url: photo } });
+      toast('보냈습니다. 관리자가 확인하면 홈페이지에 반영됩니다.'); load(); scrollTo(0, 0);
+    } catch (err) { toast(err.message); }
+  };
+
+  app.querySelector('#pm').onchange = async e => {
+    const files = [...e.target.files], n = app.querySelector('#pmn'), y = app.querySelector('#py').value.trim();
+    let total = 0, i = 0;
+    for (const file of files) {
+      i++; n.textContent = `${i}/${files.length}장 줄이는 중…`;
+      try { const b = await compressImage(file, { max: 1600, target: 300 * 1024 }); total += b.size;
+        const url = await uploadPhoto(b, ME.folder);
+        await rpc('rp_me_photo_add', { token: K, p_url: url, p_year: /^\d{4}$/.test(y) ? +y : null, p_caption: app.querySelector('#pc').value.trim() });
+      } catch (err) { toast(`${file.name}: ${err.message}`); }
+    }
+    toast(`${files.length}장을 올렸습니다 (합계 ${kb(total)})`); load();
+  };
+  app.onclick = async e => {
+    const b = e.target.closest('[data-del]'); if (!b) return;
+    await rpc('rp_me_photo_delete', { token: K, pid: b.dataset.del }).catch(err => toast(err.message)); load();
+  };
+}
+load();
+</script>
+</body>
+</html>
