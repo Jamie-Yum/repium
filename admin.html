@@ -166,12 +166,28 @@ function editMember(m) {
   w.querySelector('#mf').onsubmit = async e => {
     e.preventDefault(); const v = id => w.querySelector('#f_' + id).value.trim();
     try {
-      await rpc('rp_member_save', { pw: PW, d: { id: m.id || '', name: v('name'), name_en: v('name_en'), title: v('title'), company: v('company'),
+      const isNew = !m.id;
+      const nid = await rpc('rp_member_save', { pw: PW, d: { id: m.id || '', name: v('name'), name_en: v('name_en'), title: v('title'), company: v('company'),
         fields: v('fields').split(',').map(s => s.trim()).filter(Boolean).slice(0, 3), bio: v('bio'), quote: v('quote'),
         joined_year: v('joined_year'), photo_url: photo, is_public: w.querySelector('#f_pub').checked } });
-      w.remove(); toast('저장했습니다'); load();
+      w.remove(); await load();
+      if (isNew) showLink(D.members.find(x => x.id === nid), v('name')); else toast('저장했습니다');
     } catch (err) { toast(err.message); }
   };
+}
+
+function showLink(m, name) {
+  if (!m) return toast('저장했습니다');
+  const url = linkOf(m.edit_token), w = document.createElement('div'); w.className = 'modal';
+  w.innerHTML = `<div role="dialog" aria-modal="true"><h2>${esc(name)}님 편집 링크</h2>
+    <p class="sub">이 주소를 카톡으로 보내면 멤버가 직접 사진과 소개를 채웁니다. 목록의 '편집 링크 복사'로 언제든 다시 꺼낼 수 있습니다.</p>
+    <input readonly value="${esc(url)}" style="font-size:13px">
+    <div class="bar" style="margin:16px 0 0;justify-content:flex-end"><button class="btn" data-x>닫기</button><button class="btn pri" data-c>링크 복사</button></div></div>`;
+  document.body.append(w);
+  const inp = w.querySelector('input'); inp.onfocus = () => inp.select();
+  w.querySelector('[data-c]').onclick = async () => { await copy(url, '편집 링크를 복사했습니다'); w.remove(); };
+  w.querySelector('[data-x]').onclick = () => w.remove();
+  w.onclick = e => { if (e.target === w) w.remove(); };
 }
 
 // ── 사진 ──
