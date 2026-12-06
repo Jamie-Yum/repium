@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Re:PIUM</title>
 <meta name="robots" content="noindex, nofollow"><!-- 도메인 연결 후 이 줄 삭제 + 서치 콘솔 등록 -->
-<meta name="description" content="리더에게도 솔직해질 자리가 필요하다. 2011년부터 이어온 리피움.">
+<meta name="description" content="리더에게도 솔직해질 자리가 필요하다. 2016년부터 이어온 리피움.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -250,7 +250,7 @@ footer span a:not(.admin-btn):hover{color:var(--ink)}
           <h1 class="h-xl"><span>리더에게도</span><span>솔직해질 자리가</span><span>필요하다.</span></h1>
           <div class="hero-mark"><b>Re:PIUM</b><span>오래 함께 갈 솔직한 사람들</span></div>
         </div>
-        <p class="hero-sub">매달 아침 한 테이블에 모여, 15년째 이어온 리더들의 대화 모임</p>
+        <p class="hero-sub">매달 아침 한 테이블에 모여, 10년째 이어온 리더들의 대화 모임</p>
       </div>
       <div class="horizon"></div>
     </div>
@@ -282,8 +282,8 @@ footer span a:not(.admin-btn):hover{color:var(--ink)}
         </div>
       </div>
       <div class="facts rv">
-        <span><b id="fSince">2011</b>첫 모임</span>
-        <span><b id="fYears">15</b>년째 이어온 아침</span>
+        <span><b id="fSince">2016</b>첫 모임</span>
+        <span><b id="fYears">10</b>년째 이어온 아침</span>
         <span><b id="fMembers">00</b>명의 멤버</span>
       </div>
     </div>
@@ -325,10 +325,10 @@ footer span a:not(.admin-btn):hover{color:var(--ink)}
   <section class="sec">
     <div class="wrap">
       <p class="eyebrow rv">지나온 시간</p>
-      <p class="body rv" style="margin-top:20px">인맥은 빨리 늘릴 수 있습니다. 관계는 그렇지 않습니다. 한 번의 만남이 관계가 되고, 관계가 신뢰가 되기까지 우리는 15년을 들였습니다.</p>
+      <p class="body rv" style="margin-top:20px">인맥은 빨리 늘릴 수 있습니다. 관계는 그렇지 않습니다. 한 번의 만남이 관계가 되고, 관계가 신뢰가 되기까지 우리는 10년을 들였습니다.</p>
       <div class="wake-wrap rv">
         <div class="wake-ctrl">
-          <span class="eyebrow">2011 — 2026 · 옆으로 넘겨 보세요</span>
+          <span class="eyebrow">2016 — 2026 · 옆으로 넘겨 보세요</span>
           <div class="arrows">
             <button type="button" id="prev" aria-label="이전 연도">←</button>
             <button type="button" id="next" aria-label="다음 연도">→</button>
@@ -389,7 +389,7 @@ footer span a:not(.admin-btn):hover{color:var(--ink)}
         <div>
           <p class="eyebrow rv" style="margin-bottom:20px">리피움 랩 · 첫 번째 실험</p>
           <p class="otr-logo rv">OFF <i>THE</i> RECORD SALON</p>
-          <p class="body rv" style="margin-top:24px">리피움이 15년간 지켜온 솔직함을 검증된 소수의 외부 참여자와 처음으로 나누는 자리입니다. 리피움 밖에서 이 대화를 경험할 수 있는 유일한 자리이기도 합니다.</p>
+          <p class="body rv" style="margin-top:24px">리피움이 10년간 지켜온 솔직함을 검증된 소수의 외부 참여자와 처음으로 나누는 자리입니다. 리피움 밖에서 이 대화를 경험할 수 있는 유일한 자리이기도 합니다.</p>
           <p class="otr-rule rv">녹음하지 않습니다. 외부에 공개하지 않습니다.</p>
         </div>
         <div>
@@ -432,7 +432,7 @@ footer span a:not(.admin-btn):hover{color:var(--ink)}
     </div>
   </section>
 
-  <div class="wrap"><footer><span>Re:PIUM · 2011—</span><span><a href="#people">PEOPLE</a> · <a href="#about">ABOUT</a> · <a href="#community">COMMUNITY</a> · <a href="#lab">Re:PIUM LAB</a> · <a href="#contact">CONTACT</a></span><span class="ft-r">개인정보처리방침<a class="admin-btn" href="admin.html" rel="nofollow">관리자</a></span></footer></div>
+  <div class="wrap"><footer><span>Re:PIUM · 2016—</span><span><a href="#people">PEOPLE</a> · <a href="#about">ABOUT</a> · <a href="#community">COMMUNITY</a> · <a href="#lab">Re:PIUM LAB</a> · <a href="#contact">CONTACT</a></span><span class="ft-r">개인정보처리방침<a class="admin-btn" href="admin.html" rel="nofollow">관리자</a></span></footer></div>
 </main>
 
 <script>
@@ -478,7 +478,7 @@ function drawTimeline(since,photos){
   }
   track.innerHTML=h;
 }
-drawTimeline(2011,[]);
+drawTimeline(2016,[]);
 const wake=document.getElementById('wake');
 const step=()=>Math.min(wake.clientWidth*.8,600);
 document.getElementById('prev').onclick=()=>wake.scrollBy({left:-step(),behavior:'smooth'});
@@ -497,7 +497,7 @@ rpc('rp_public').then(d=>{
   if(f.years)document.getElementById('fYears').textContent=f.years;
   const n=f.members??d.members.length; if(n)document.getElementById('fMembers').textContent=n;
   if(d.members.length)strip.innerHTML=d.members.map(card).join('');
-  drawTimeline(f.since||2011,d.timeline);
+  drawTimeline(f.since||2016,d.timeline);
 }).catch(()=>{});
 
 // 문의

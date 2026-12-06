@@ -54,7 +54,7 @@ create table if not exists rp_notify_emails (
 );
 
 create table if not exists rp_settings (key text primary key, value jsonb not null);
-insert into rp_settings values ('facts','{"since":2011,"years":15,"members":null}') on conflict do nothing;
+insert into rp_settings values ('facts','{"since":2016,"years":10,"members":null}') on conflict do nothing;
 
 alter table rp_admin enable row level security;
 alter table rp_members enable row level security;
