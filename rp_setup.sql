@@ -284,13 +284,23 @@ create or replace function rp_facts_save(pw text, v jsonb) returns boolean
 language plpgsql security definer set search_path = public as $$
 begin perform rp_need(pw); update rp_settings set value = v where key = 'facts'; return true; end $$;
 
+-- 관리자 비밀번호 변경: 현재 비밀번호 확인 후 새 비밀번호를 bcrypt 해시로 저장
+create or replace function rp_pw_change(pw text, new_pw text) returns boolean
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  perform rp_need(pw);
+  if new_pw is null or length(new_pw) < 8 then raise exception '새 비밀번호는 8자 이상이어야 합니다.'; end if;
+  update rp_admin set pw_hash = crypt(new_pw, gen_salt('bf'));
+  return true;
+end $$;
+
 -- 실행 권한: RPC만 공개
 -- 같은 프로젝트의 다른 앱 함수는 건드리지 않도록 rp_ 함수만 지정
 revoke all on function rp_public, rp_inquire, rp_me, rp_me_save, rp_me_photo_add, rp_me_photo_delete,
   rp_auth, rp_need, rp_admin_data, rp_member_save, rp_member_approve, rp_member_token, rp_member_order, rp_member_delete,
-  rp_photo_add, rp_photo_update, rp_photo_delete, rp_inquiry_update, rp_inquiry_delete, rp_email_set, rp_facts_save,
+  rp_photo_add, rp_photo_update, rp_photo_delete, rp_inquiry_update, rp_inquiry_delete, rp_email_set, rp_facts_save, rp_pw_change,
   rp_can_upload from public;
 grant execute on function rp_public, rp_inquire, rp_me, rp_me_save, rp_me_photo_add, rp_me_photo_delete,
   rp_auth, rp_admin_data, rp_member_save, rp_member_approve, rp_member_token, rp_member_order, rp_member_delete,
-  rp_photo_add, rp_photo_update, rp_photo_delete, rp_inquiry_update, rp_inquiry_delete, rp_email_set, rp_facts_save,
+  rp_photo_add, rp_photo_update, rp_photo_delete, rp_inquiry_update, rp_inquiry_delete, rp_email_set, rp_facts_save, rp_pw_change,
   rp_can_upload to anon, authenticated;

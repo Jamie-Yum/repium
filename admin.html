@@ -278,10 +278,27 @@ function settings() {
         <div class="list">${D.emails.map(m => `<div class="bar" style="margin:0"><span>${esc(m.email)}</span><button class="btn sm warn" data-er="${esc(m.email)}">빼기</button></div>`).join('') || '<span class="note">아직 없습니다.</span>'}</div>
         <form class="bar" id="ef" style="margin:0;flex-wrap:nowrap"><input id="s_email" type="email" placeholder="이메일 주소" required><button class="btn" type="submit">추가</button></form>
       </div>
+      <form class="card form" id="pf" autocomplete="off"><h2>관리자 비밀번호 변경</h2>
+        <label>현재 비밀번호<input id="p_cur" type="password" autocomplete="current-password" required></label>
+        <label>새 비밀번호 (8자 이상)<input id="p_new" type="password" autocomplete="new-password" minlength="8" required></label>
+        <label>새 비밀번호 확인<input id="p_new2" type="password" autocomplete="new-password" minlength="8" required></label>
+        <p class="note">바꾸면 이 브라우저에 저장된 로그인도 새 비밀번호로 갱신됩니다.</p>
+        <button class="btn pri" type="submit">변경</button></form>
     </div>`;
   const num = id => { const v = $('#' + id).value.trim(); return v ? +v : null; };
   $('#ff').onsubmit = async e => { e.preventDefault(); await rpc('rp_facts_save', { pw: PW, v: { since: num('s_since'), years: num('s_years'), members: num('s_members') } }); toast('저장했습니다'); load(); };
   $('#ef').onsubmit = async e => { e.preventDefault(); await rpc('rp_email_set', { pw: PW, p_email: $('#s_email').value, add: true }); load(); };
+  $('#pf').onsubmit = async e => {
+    e.preventDefault();
+    const cur = $('#p_cur').value, nw = $('#p_new').value, nw2 = $('#p_new2').value;
+    if (cur !== PW) return toast('현재 비밀번호가 맞지 않습니다.');
+    if (nw.length < 8) return toast('새 비밀번호는 8자 이상이어야 합니다.');
+    if (nw !== nw2) return toast('새 비밀번호가 서로 다릅니다.');
+    if (nw === cur) return toast('현재 비밀번호와 같습니다.');
+    try { await rpc('rp_pw_change', { pw: PW, new_pw: nw }); } catch (err) { return toast(err.message); }
+    PW = nw; try { localStorage.setItem('rp_admin_pw', nw); } catch (_) {}
+    e.target.reset(); toast('비밀번호를 바꿨습니다');
+  };
   app.onclick = async e => { const b = e.target.closest('[data-er]'); if (b) { await rpc('rp_email_set', { pw: PW, p_email: b.dataset.er, add: false }); load(); } };
   app.onchange = null;
 }
