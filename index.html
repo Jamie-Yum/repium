@@ -45,6 +45,13 @@ p{margin:0} ul{margin:0;padding:0} a{color:inherit}
 .sec{padding-block:clamp(96px,13vw,176px)}
 .horizon{height:1px;background:var(--line);transform-origin:left}
 .eyebrow{font-family:var(--f-body);font-size:13px;font-weight:500;letter-spacing:.04em;color:var(--muted)}
+.cat{font-family:var(--f-mono);font-size:11px;letter-spacing:.16em;color:var(--tide);margin-bottom:18px}
+.otr .cat{color:var(--gold)}
+.closing .cat{text-align:center}
+.lab-head{margin-bottom:clamp(56px,7vw,88px);padding-bottom:clamp(40px,5vw,64px);border-bottom:1px solid #2B3540}
+.lab-list{margin-top:32px;display:grid;gap:10px;font-size:14px;color:#C8C2B3}
+.lab-list b{font-family:var(--f-mono);color:var(--gold);font-weight:500;margin-right:10px}
+.lab-list a{color:var(--cream);text-underline-offset:4px}
 .h-xl{font-size:clamp(36px,6.4vw,80px);line-height:1.2}
 .h-lg{font-size:clamp(30px,4.6vw,58px);line-height:1.28}
 .h-xl span,.h-lg span{display:block}
@@ -74,7 +81,8 @@ header.scrolled{border-bottom-color:var(--line)}
 .logo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .lp{position:fixed;inset:0;z-index:999;pointer-events:none;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
 .lp circle{fill:none;stroke-width:4}
-.menu{display:flex;gap:clamp(14px,3vw,40px);font-family:var(--f-mono);font-size:12px;letter-spacing:.1em;white-space:nowrap}
+.menu{display:flex;gap:clamp(14px,3vw,40px);font-family:var(--f-mono);font-size:12px;letter-spacing:.1em;white-space:nowrap;min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.menu::-webkit-scrollbar{display:none}
 .menu a{text-decoration:none;opacity:.75;padding-block:6px}
 .menu a:hover{opacity:1}
 
@@ -192,6 +200,8 @@ form .agree input{width:auto}
 form button{font:inherit;font-size:14px;background:var(--ink);color:var(--mist);border:0;padding:12px 20px;border-radius:2px;cursor:pointer;justify-self:start}
 .note{font-size:13px;color:var(--tide)}
 footer{border-top:1px solid var(--line);padding-block:28px 72px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;font-family:var(--f-body);font-size:12px;letter-spacing:.06em;color:var(--muted)}
+footer span a:not(.admin-btn){color:inherit;text-decoration:none}
+footer span a:not(.admin-btn):hover{color:var(--ink)}
 .ft-r{display:flex;align-items:center;gap:16px}
 .admin-btn{color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:4px;padding:4px 10px;transition:color .2s,border-color .2s}
 .admin-btn:hover{color:var(--ink);border-color:var(--ink)}
@@ -207,7 +217,7 @@ footer{border-top:1px solid var(--line);padding-block:28px 72px;display:flex;jus
 }
 @media (max-width:520px){
   body{font-size:16px}
-  .menu{gap:12px;font-size:10.5px;letter-spacing:.06em}
+  .menu{gap:10px;font-size:10px;letter-spacing:.04em;margin-right:calc(var(--gut-r,20px) * -1);padding-right:var(--gut-r,20px)}
   .logo{font-size:14px}
   .values{grid-template-columns:minmax(0,1fr)}
   .values div,.values div+div{padding-left:0;border-left:0}
@@ -225,7 +235,7 @@ footer{border-top:1px solid var(--line);padding-block:28px 72px;display:flex;jus
   <div class="wrap nav">
     <a class="logo" href="#top">Re:PIUM</a>
     <nav class="menu" aria-label="주 메뉴">
-      <a href="#why">ABOUT</a><a href="#people">PEOPLE</a><a href="#lab">Re:PIUM LAB</a>
+      <a href="#about">ABOUT</a><a href="#people">PEOPLE</a><a href="#community">COMMUNITY</a><a href="#lab">Re:PIUM LAB</a><a href="#contact">CONTACT</a>
     </nav>
   </div>
 </header>
@@ -247,9 +257,10 @@ footer{border-top:1px solid var(--line);padding-block:28px 72px;display:flex;jus
   </section>
 
   <!-- 02 왜 리피움인가 -->
-  <section class="sec" id="why">
+  <section class="sec" id="about">
     <div class="wrap">
       <div class="why">
+        <p class="cat rv">ABOUT</p>
         <p class="eyebrow rv">왜 리피움인가</p>
         <div class="lines body">
           <p class="lead rv">잘된 일은 어디서든 말할 수 있습니다.<br>어려운 건 그 반대입니다.</p>
@@ -299,56 +310,8 @@ footer{border-top:1px solid var(--line);padding-block:28px 72px;display:flex;jus
     </div>
   </section>
 
-  <!-- 05 우리가 하는 일 -->
-  <section class="sec" id="do">
-    <div class="wrap">
-      <p class="eyebrow rv">우리가 하는 일</p>
-      <h2 class="h-lg rv" style="margin-top:20px"><span>만나고, 이야기하고,</span><span>함께 만든다.</span></h2>
-      <div class="do">
-        <article class="rv">
-          <h3>코어 세션</h3>
-          <p class="body">열두 명 남짓이 아침을 먹으며 일과 사업, 삶을 이야기합니다. 매달 두 사람이 발제하고, 석 달에 한 번은 저녁에 모입니다.</p>
-          <div class="meta"><span><b>매월</b>아침 7시 30분</span><span><b>12</b>명 남짓 · 발제 2명</span><span><b>분기</b>저녁 모임 1회</span></div>
-        </article>
-        <article class="rv">
-          <h3>리피움 랩</h3>
-          <p class="body">누군가 아이디어를 꺼내면, 함께하고 싶은 사람들이 모여 직접 해봅니다.</p>
-          <div class="meta">
-            <span><b>01</b><a href="https://off-record.kr" target="_blank" rel="noopener">오프더레코드 살롱</a></span>
-            <span><b>02</b><a href="https://www.repium.co.kr" target="_blank" rel="noopener">리피움 스쿨</a> · 2027년 3월</span>
-          </div>
-        </article>
-        <article class="rv">
-          <h3>리피움 주니어</h3>
-          <p class="body">우리가 지켜온 것을 다음 세대와 나눕니다.</p>
-          <div class="meta"><span>다음 세대</span></div>
-        </article>
-      </div>
-      <div class="topics rv">
-        <p class="eyebrow">이런 이야기를 나눴습니다 · 예시</p>
-        <ul>
-          <li>첫 구조조정을 앞두고</li><li>공동창업자와 헤어지는 법</li><li>회사를 넘겨줄 때</li><li>번아웃 이후</li><li>가족과 일 사이</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <!-- 06 사람들 -->
-  <section class="sec" id="people">
-    <div class="wrap people-head">
-      <div>
-        <p class="eyebrow rv">사람들</p>
-        <h2 class="h-lg rv" style="margin-top:20px"><span>하는 일은 달라도,</span><span>되고 싶은 사람은 닮았다.</span></h2>
-        <p class="body rv" style="margin-top:28px">업종도, 걸어온 길도 다릅니다. 우리를 묶는 건 어떤 사람으로 살고 싶은지에 대한 비슷한 답입니다.</p>
-        <p class="hint rv">사진을 누르면 그 사람의 한 문장이 보입니다.</p>
-      </div>
-      <a class="btn ink" href="#people">멤버 모두 보기 <span aria-hidden="true">→</span></a>
-    </div>
-    <div class="strip" id="strip" aria-label="멤버 미리보기"></div>
-  </section>
-
-  <!-- 07 시간 -->
-  <section class="sec" style="background:var(--paper)">
+  <!-- 04-2 ABOUT · 지나온 시간 -->
+  <section class="sec">
     <div class="wrap">
       <p class="eyebrow rv">지나온 시간</p>
       <h2 class="h-lg rv" style="margin-top:20px">신뢰에는 시간이 든다.</h2>
@@ -375,9 +338,61 @@ footer{border-top:1px solid var(--line);padding-block:28px 72px;display:flex;jus
     </div>
   </section>
 
-  <!-- 08 리피움 랩 · OTR 살롱 -->
+  <!-- 05 PEOPLE · 사람들 -->
+  <section class="sec" id="people">
+    <div class="wrap people-head">
+      <div>
+        <p class="cat rv">PEOPLE</p>
+        <p class="eyebrow rv">사람들</p>
+        <h2 class="h-lg rv" style="margin-top:20px"><span>하는 일은 달라도,</span><span>되고 싶은 사람은 닮았다.</span></h2>
+        <p class="body rv" style="margin-top:28px">업종도, 걸어온 길도 다릅니다. 우리를 묶는 건 어떤 사람으로 살고 싶은지에 대한 비슷한 답입니다.</p>
+        <p class="hint rv">사진을 누르면 그 사람의 한 문장이 보입니다.</p>
+      </div>
+      <a class="btn ink" href="#people">멤버 모두 보기 <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="strip" id="strip" aria-label="멤버 미리보기"></div>
+  </section>
+
+  <!-- 06 COMMUNITY · 우리가 하는 일 -->
+  <section class="sec" id="community" style="background:var(--paper)">
+    <div class="wrap">
+      <p class="cat rv">COMMUNITY</p>
+      <p class="eyebrow rv">우리가 하는 일</p>
+      <h2 class="h-lg rv" style="margin-top:20px"><span>만나고, 이야기하고,</span><span>함께 만든다.</span></h2>
+      <div class="do">
+        <article class="rv">
+          <h3>코어 세션</h3>
+          <p class="body">열두 명 남짓이 아침을 먹으며 일과 사업, 삶을 이야기합니다. 매달 두 사람이 발제하고, 석 달에 한 번은 저녁에 모입니다.</p>
+          <div class="meta"><span><b>매월</b>아침 7시 30분</span><span><b>12</b>명 남짓 · 발제 2명</span><span><b>분기</b>저녁 모임 1회</span></div>
+        </article>
+        <article class="rv">
+          <h3>리피움 주니어</h3>
+          <p class="body">우리가 지켜온 것을 다음 세대와 나눕니다.</p>
+          <div class="meta"><span>다음 세대</span></div>
+        </article>
+      </div>
+      <div class="topics rv">
+        <p class="eyebrow">이런 이야기를 나눴습니다 · 예시</p>
+        <ul>
+          <li>첫 구조조정을 앞두고</li><li>공동창업자와 헤어지는 법</li><li>회사를 넘겨줄 때</li><li>번아웃 이후</li><li>가족과 일 사이</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 Re:PIUM LAB · OTR 살롱 -->
   <section class="sec otr" id="lab">
     <div class="wrap">
+      <div class="lab-head">
+        <p class="cat rv">Re:PIUM LAB</p>
+        <p class="eyebrow rv">리피움 랩</p>
+        <h2 class="h-lg rv" style="margin-top:20px"><span>누군가 아이디어를 꺼내면,</span><span>함께 해본다.</span></h2>
+        <p class="body rv" style="margin-top:28px">누군가 아이디어를 꺼내면, 함께하고 싶은 사람들이 모여 직접 해봅니다. 살롱, 스쿨처럼 리피움 밖으로 열리는 새 프로젝트가 여기서 시작됩니다.</p>
+        <div class="lab-list rv">
+          <span><b>01</b><a href="https://off-record.kr" target="_blank" rel="noopener">오프더레코드 살롱</a></span>
+          <span><b>02</b><a href="https://www.repium.co.kr" target="_blank" rel="noopener">리피움 스쿨</a> · 2027년 3월</span>
+        </div>
+      </div>
       <div class="otr-grid">
         <div>
           <p class="eyebrow rv" style="margin-bottom:20px">리피움 랩 · 첫 번째 실험</p>
@@ -397,9 +412,10 @@ footer{border-top:1px solid var(--line);padding-block:28px 72px;display:flex;jus
     </div>
   </section>
 
-  <!-- 09 마무리 -->
-  <section class="wrap closing">
+  <!-- 08 CONTACT · 마무리 -->
+  <section class="wrap closing" id="contact">
     <div class="horizon" style="margin-bottom:clamp(64px,9vw,120px)"></div>
+    <p class="cat rv">CONTACT</p>
     <h2 class="h-xl rv"><span>오래 함께 갈</span><span>솔직한 사람들</span></h2>
     <div class="name rv">
       <div><b>Re:</b><p>다시 생각하고, 다시 선택하고, 다시 도전합니다.</p></div>
@@ -426,7 +442,7 @@ footer{border-top:1px solid var(--line);padding-block:28px 72px;display:flex;jus
     </div>
   </section>
 
-  <div class="wrap"><footer><span>Re:PIUM · 2011—</span><span>ABOUT · PEOPLE · Re:PIUM LAB</span><span class="ft-r">개인정보처리방침<a class="admin-btn" href="admin.html" rel="nofollow">관리자</a></span></footer></div>
+  <div class="wrap"><footer><span>Re:PIUM · 2011—</span><span><a href="#about">ABOUT</a> · <a href="#people">PEOPLE</a> · <a href="#community">COMMUNITY</a> · <a href="#lab">Re:PIUM LAB</a> · <a href="#contact">CONTACT</a></span><span class="ft-r">개인정보처리방침<a class="admin-btn" href="admin.html" rel="nofollow">관리자</a></span></footer></div>
 </main>
 
 <script>
