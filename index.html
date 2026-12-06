@@ -45,9 +45,11 @@ p{margin:0} ul{margin:0;padding:0} a{color:inherit}
 .sec{padding-block:clamp(96px,13vw,176px)}
 .horizon{height:1px;background:var(--line);transform-origin:left}
 .eyebrow{font-family:var(--f-body);font-size:13px;font-weight:500;letter-spacing:.04em;color:var(--muted)}
-.cat{font-family:var(--f-mono);font-size:11px;letter-spacing:.16em;color:var(--tide);margin-bottom:18px}
+.cat{font-family:var(--f-mono);font-size:11px;letter-spacing:.16em;color:var(--tide)}
+.eyebrow .cat{margin-right:14px;padding-right:14px;border-right:1px solid var(--line)}
 .otr .cat{color:var(--gold)}
-.closing .cat{text-align:center}
+.closing .cat{text-align:center;margin-bottom:18px}
+.otr .eyebrow .cat{border-color:#2B3540}
 .lab-head{margin-bottom:clamp(56px,7vw,88px);padding-bottom:clamp(40px,5vw,64px);border-bottom:1px solid #2B3540}
 .lab-list{margin-top:32px;display:grid;gap:10px;font-size:14px;color:#C8C2B3}
 .lab-list b{font-family:var(--f-mono);color:var(--gold);font-weight:500;margin-right:10px}
@@ -260,8 +262,7 @@ footer span a:not(.admin-btn):hover{color:var(--ink)}
   <section class="sec" id="people">
     <div class="wrap people-head">
       <div>
-        <p class="cat rv">PEOPLE</p>
-        <p class="eyebrow rv">사람들</p>
+        <p class="eyebrow rv"><span class="cat">PEOPLE</span>사람들</p>
         <p class="body rv" style="margin-top:20px">업종도, 걸어온 길도 다릅니다. 우리를 묶는 건 어떤 사람으로 살고 싶은지에 대한 비슷한 답입니다.</p>
         <p class="hint rv">사진을 누르면 그 사람의 한 문장이 보입니다.</p>
       </div>
@@ -274,8 +275,7 @@ footer span a:not(.admin-btn):hover{color:var(--ink)}
   <section class="sec" id="about">
     <div class="wrap">
       <div class="why">
-        <p class="cat rv">ABOUT</p>
-        <p class="eyebrow rv">왜 리피움인가</p>
+        <p class="eyebrow rv"><span class="cat">ABOUT</span>왜 리피움인가</p>
         <div class="lines body">
           <p class="rv">실패한 결정, 아직 확신 없는 선택,<br>누구에게도 꺼내지 못한 고민.</p>
           <p class="rv">리더에게는 그걸 꺼내 놓아도 괜찮은 자리가 드뭅니다.<br><strong>리피움은 그런 자리를 함께 만들어온 사람들입니다.</strong></p>
@@ -350,8 +350,7 @@ footer span a:not(.admin-btn):hover{color:var(--ink)}
   <!-- 04 COMMUNITY · 우리가 하는 일 -->
   <section class="sec" id="community" style="background:var(--paper)">
     <div class="wrap">
-      <p class="cat rv">COMMUNITY</p>
-      <p class="eyebrow rv">우리가 하는 일</p>
+      <p class="eyebrow rv"><span class="cat">COMMUNITY</span>우리가 하는 일</p>
       <div class="do">
         <article class="rv">
           <h3>정기 모임</h3>
@@ -377,8 +376,7 @@ footer span a:not(.admin-btn):hover{color:var(--ink)}
   <section class="sec otr" id="lab">
     <div class="wrap">
       <div class="lab-head">
-        <p class="cat rv">Re:PIUM LAB</p>
-        <p class="eyebrow rv">리피움 랩</p>
+        <p class="eyebrow rv"><span class="cat">Re:PIUM LAB</span>리피움 랩</p>
         <p class="body rv" style="margin-top:20px">누군가 아이디어를 꺼내면, 함께하고 싶은 사람들이 모여 직접 해봅니다. 살롱, 스쿨처럼 리피움 밖으로 열리는 새 프로젝트가 여기서 시작됩니다.</p>
         <div class="lab-list rv">
           <span><b>01</b><a href="https://off-record.kr" target="_blank" rel="noopener">오프더레코드 살롱</a></span>
