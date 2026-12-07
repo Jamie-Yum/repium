@@ -290,7 +290,7 @@ language plpgsql security definer set search_path = public, extensions as $$
 begin
   perform rp_need(pw);
   if new_pw is null or length(new_pw) < 8 then raise exception '새 비밀번호는 8자 이상이어야 합니다.'; end if;
-  update rp_admin set pw_hash = crypt(new_pw, gen_salt('bf'));
+  update rp_admin set pw_hash = crypt(new_pw, gen_salt('bf')) where true;
   return true;
 end $$;
 
