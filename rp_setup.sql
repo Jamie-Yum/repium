@@ -309,15 +309,19 @@ end $$;
 -- 공용 등록 링크: 초대 코드 하나로 멤버가 직접 자기 프로필을 만든다
 insert into rp_settings values ('invite', jsonb_build_object('code', encode(extensions.gen_random_bytes(9),'hex'))) on conflict do nothing;
 
-create or replace function rp_join(code text, p_name text) returns text
+-- 이름이 이미 있으면 그 사람의 편집 링크로 보낸다 (멤버끼리 이름이 겹치지 않는다는 전제, 사용자 결정 2026-12-08)
+drop function if exists rp_join(text, text);
+create or replace function rp_join(code text, p_name text) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
 declare t text; n text := left(btrim(coalesce(p_name,'')), 40);
 begin
   if code is null or code is distinct from (select value->>'code' from rp_settings where key = 'invite') then raise exception 'invalid invite'; end if;
   if n = '' then raise exception '이름을 적어 주세요.'; end if;
+  select edit_token into t from rp_members where lower(replace(name,' ','')) = lower(replace(n,' ','')) order by created_at limit 1;
+  if t is not null then return jsonb_build_object('token', t, 'existing', true); end if;
   if (select count(*) from rp_members where created_at > now() - interval '1 hour') >= 30 then raise exception '잠시 후 다시 시도해 주세요.'; end if;
   insert into rp_members(name, sort_order) values (n, coalesce((select max(sort_order)+1 from rp_members), 1)) returning edit_token into t;
-  return t;
+  return jsonb_build_object('token', t, 'existing', false);
 end $$;
 
 create or replace function rp_invite_reset(pw text) returns text
