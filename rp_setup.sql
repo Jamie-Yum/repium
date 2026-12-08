@@ -144,11 +144,22 @@ begin
                         from rp_photos where member_id = m.id),'[]'));
 end $$;
 
+-- 멤버 저장은 승인 없이 바로 홈페이지에 반영. 처음 저장할 때 공개로 켜고, 관리자가 숨긴 뒤에는 그대로 둔다
 create or replace function rp_me_save(token text, d jsonb) returns boolean
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
+declare c jsonb := rp_clean_member(d); m rp_members;
 begin
-  update rp_members set draft = rp_clean_member(d), draft_at = now() where edit_token = token;
-  if not found then raise exception 'invalid link'; end if;
+  select * into m from rp_members where edit_token = token;
+  if m.id is null then raise exception 'invalid link'; end if;
+  if btrim(c->>'name') = '' then raise exception '이름을 적어 주세요.'; end if;
+  if c->>'photo_url' <> '' and c->>'photo_url' is distinct from m.photo_url
+     and position('/rp-photos/' || rp_folder(token) || '/' in c->>'photo_url') = 0 then raise exception 'invalid photo'; end if;
+  update rp_members set name=c->>'name', name_en=c->>'name_en', title=c->>'title', company=c->>'company',
+    fields=array(select jsonb_array_elements_text(c->'fields')), bio=c->>'bio', quote=c->>'quote',
+    joined_year=(c->>'joined_year')::int, photo_url=c->>'photo_url',
+    is_public = case when updated_at = created_at then true else is_public end,
+    draft=null, draft_at=null, updated_at=now()
+  where id = m.id;
   return true;
 end $$;
 
