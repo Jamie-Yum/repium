@@ -82,11 +82,15 @@ function members() {
   app.innerHTML = `
     <div class="bar"><div><h1>멤버</h1><p class="sub">편집 링크를 카톡으로 보내면 멤버가 직접 프로필을 채웁니다. 멤버가 보낸 수정은 승인해야 홈페이지에 반영됩니다.</p></div>
       <button class="btn pri" id="add">멤버 추가</button></div>
+    <div class="card" style="margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <div><b>공용 등록 링크</b><p class="note" style="margin:4px 0 0">단톡방에 이 링크 하나만 올리면, 멤버가 이름을 적고 자기 프로필을 직접 만듭니다. 보낸 내용은 아래 승인 대기에 쌓입니다.</p></div>
+      <div style="display:flex;gap:6px"><button class="btn sm pri" id="invCopy" ${D.invite ? '' : 'disabled'}>링크 복사</button><button class="btn sm" id="invReset">링크 바꾸기</button></div>
+    </div>
     ${pend.length ? `<h2>승인 대기 ${pend.length}건</h2><div class="list" style="margin-bottom:32px">${pend.map(m => `
       <div class="card pending"><div class="bar" style="margin:0"><b>${esc(m.draft.name || m.name)}</b><span class="note">${fmt(m.draft_at)} 요청</span></div>
         <div class="diff"><span class="h">항목</span><span class="h old">지금</span><span class="h">바뀔 내용</span>
         ${Object.keys(LABELS).map(k => { const a = show(k, m[k]), b = show(k, m.draft[k]); return `<span>${LABELS[k]}</span><span class="old">${a}</span><span class="${a !== b ? 'chg' : ''}">${b}</span>`; }).join('')}</div>
-        <div class="acts" style="display:flex;gap:8px"><button class="btn pri sm" data-ok="${m.id}">승인</button><button class="btn sm warn" data-no="${m.id}">반려</button></div>
+        <div class="acts" style="display:flex;gap:8px"><button class="btn pri sm" data-ok="${m.id}">${m.is_public ? '승인' : '승인하고 공개'}</button><button class="btn sm warn" data-no="${m.id}">반려</button></div>
       </div>`).join('')}</div>` : ''}
     <div class="list" id="mlist">${D.members.map((m, i) => `
       <div class="row">
@@ -105,12 +109,23 @@ function members() {
       </div>`).join('') || '<div class="empty">아직 멤버가 없습니다. 멤버 추가를 눌러 이름만 넣고, 편집 링크를 보내 주세요.</div>'}</div>`;
 
   $('#add').onclick = () => editMember({});
+  const invLink = c => new URL('member.html?c=' + c, location.href).href;
+  $('#invCopy').onclick = () => copy(invLink(D.invite), '공용 등록 링크를 복사했습니다');
+  $('#invReset').onclick = async () => {
+    if (!await ask('링크를 바꾸면 이전 공용 링크로는 더 이상 등록할 수 없습니다. 이미 만든 개인 편집 링크는 그대로입니다. 바꿀까요?')) return;
+    try { const c = await rpc('rp_invite_reset', { pw: PW }); await load(); copy(invLink(c), '새 공용 링크를 복사했습니다'); } catch (err) { toast(err.message); }
+  };
   app.onchange = null;
   app.onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
     const m = id => D.members.find(x => x.id === id);
     try {
-      if (b.dataset.ok || b.dataset.no) { await rpc('rp_member_approve', { pw: PW, mid: b.dataset.ok || b.dataset.no, ok: !!b.dataset.ok }); toast(b.dataset.ok ? '승인했습니다' : '반려했습니다'); return load(); }
+      if (b.dataset.ok || b.dataset.no) {
+        const id = b.dataset.ok || b.dataset.no, pub = !!b.dataset.ok && !m(id).is_public;
+        await rpc('rp_member_approve', { pw: PW, mid: id, ok: !!b.dataset.ok });
+        if (pub) { await load(); await rpc('rp_member_save', { pw: PW, d: { ...m(id), is_public: true } }); }
+        toast(b.dataset.ok ? (pub ? '승인하고 홈페이지에 공개했습니다' : '승인했습니다') : '반려했습니다'); return load();
+      }
       if (b.dataset.edit) return editMember(m(b.dataset.edit));
       if (b.dataset.pub) { const x = m(b.dataset.pub); await rpc('rp_member_save', { pw: PW, d: { ...x, is_public: !x.is_public } }); return load(); }
       if (b.dataset.link) return copy(linkOf(m(b.dataset.link).edit_token), '편집 링크를 복사했습니다');

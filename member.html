@@ -27,12 +27,26 @@ section+section{margin-top:56px}
 
 <script src="rp-common.js"></script>
 <script>
-const K = new URLSearchParams(location.search).get('k') || '';
+const Q = new URLSearchParams(location.search), K = Q.get('k') || '', C = Q.get('c') || '';
 const app = document.getElementById('app');
 let ME = null, photo = '';
 const toast = m => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2500); };
 
+// 공용 등록 링크(?c=코드): 이름만 받아 내 프로필을 만들고, 개인 편집 링크(?k=)로 넘어간다
+function join() {
+  app.innerHTML = `<h1>리피움 멤버 프로필 만들기</h1>
+    <p class="sub">이름을 적으면 내 프로필 편집 화면이 열립니다. 사진과 소개를 채워 보내 주시면 관리자가 확인한 뒤 홈페이지에 올립니다.</p>
+    <form class="form" id="jf" style="max-width:360px"><label>이름<input id="j_name" maxlength="40" required autocomplete="name"></label>
+    <button class="btn pri" type="submit">시작하기</button><p class="err" id="je"></p></form>`;
+  app.querySelector('#jf').onsubmit = async e => {
+    e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true;
+    try { const t = await rpc('rp_join', { code: C, p_name: app.querySelector('#j_name').value.trim() }); location.replace('member.html?k=' + t + '&new=1'); }
+    catch (err) { btn.disabled = false; app.querySelector('#je').textContent = /invalid invite/.test(err.message) ? '등록 링크가 바뀌었습니다. 관리자에게 새 링크를 요청해 주세요.' : err.message; }
+  };
+}
+
 async function load() {
+  if (!K && C) return join();
   try { ME = await rpc('rp_me', { token: K }); render(); }
   catch (e) { app.innerHTML = '<h1>링크를 확인해 주세요</h1><p class="sub">편집 링크가 바뀌었거나 잘못 복사된 것 같습니다. 관리자에게 새 링크를 요청해 주세요.</p>'; }
 }
@@ -42,6 +56,7 @@ function render() {
   app.innerHTML = `
   <section>
     <h1>${esc(ME.live.name || d.name || '')}님, 반갑습니다.</h1>
+    ${Q.has('new') ? `<div class="status ok">내 편집 링크가 만들어졌습니다. 나중에 고칠 때 쓰도록 <b>지금 이 주소를 즐겨찾기하거나 나에게 카톡으로 보내 두세요.</b> <button class="btn sm" type="button" id="cpMine">내 링크 복사</button></div>` : ''}
     <p class="sub">이 링크는 본인만 쓰는 편집 주소입니다. 다른 사람에게 보내지 말아 주세요. 보내 주신 내용은 관리자가 확인한 뒤 홈페이지에 반영됩니다.</p>
     ${ME.draft ? `<div class="status wait">수정 내용을 관리자가 확인하고 있습니다. 다시 고쳐서 보내도 됩니다.</div>` : ME.live.is_public ? `<div class="status ok">지금 홈페이지에 공개되어 있습니다.</div>` : ''}
     <div class="preview" aria-label="홈페이지에 보이는 모습">
@@ -73,6 +88,10 @@ function render() {
       </div></div>`).join('')}</div>
   </section>`;
 
+  app.querySelector('#cpMine')?.addEventListener('click', async () => {
+    const u = location.href.replace('&new=1', '');
+    try { await navigator.clipboard.writeText(u); toast('내 링크를 복사했습니다'); } catch (_) { prompt('아래 주소를 복사하세요', u); }
+  });
   const f = app.querySelector('#mf'), v = id => app.querySelector('#f_' + id).value.trim();
   const sync = () => {
     app.querySelector('#pvName').textContent = v('name') || '이름';
@@ -101,7 +120,7 @@ function render() {
       await rpc('rp_me_save', { token: K, d: { name: v('name'), name_en: v('name_en'), title: v('title'), company: v('company'),
         fields: v('fields').split(',').map(s => s.trim()).filter(Boolean).slice(0, 3), bio: v('bio'), quote: v('quote'),
         joined_year: v('joined_year'), photo_url: photo } });
-      toast('보냈습니다. 관리자가 확인하면 홈페이지에 반영됩니다.'); load(); scrollTo(0, 0);
+      toast('보냈습니다. 관리자가 확인하면 홈페이지에 반영됩니다.'); history.replaceState(null, '', location.href.replace('&new=1', '')); Q.delete('new'); load(); scrollTo(0, 0);
     } catch (err) { toast(err.message); }
   };
 

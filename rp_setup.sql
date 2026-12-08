@@ -183,6 +183,7 @@ begin
     'inquiries', coalesce((select jsonb_agg(to_jsonb(i) order by created_at desc) from rp_inquiries i),'[]'),
     'emails', coalesce((select jsonb_agg(to_jsonb(e) order by created_at) from rp_notify_emails e),'[]'),
     'facts', (select value from rp_settings where key='facts'),
+    'invite', (select value->>'code' from rp_settings where key='invite'),
     'folder', (select rp_folder(upload_key) from rp_admin limit 1));
 end $$;
 
@@ -294,13 +295,37 @@ begin
   return true;
 end $$;
 
+-- 공용 등록 링크: 초대 코드 하나로 멤버가 직접 자기 프로필을 만든다
+insert into rp_settings values ('invite', jsonb_build_object('code', encode(extensions.gen_random_bytes(9),'hex'))) on conflict do nothing;
+
+create or replace function rp_join(code text, p_name text) returns text
+language plpgsql security definer set search_path = public, extensions as $$
+declare t text; n text := left(btrim(coalesce(p_name,'')), 40);
+begin
+  if code is null or code is distinct from (select value->>'code' from rp_settings where key = 'invite') then raise exception 'invalid invite'; end if;
+  if n = '' then raise exception '이름을 적어 주세요.'; end if;
+  if (select count(*) from rp_members where created_at > now() - interval '1 hour') >= 30 then raise exception '잠시 후 다시 시도해 주세요.'; end if;
+  insert into rp_members(name, sort_order) values (n, coalesce((select max(sort_order)+1 from rp_members), 1)) returning edit_token into t;
+  return t;
+end $$;
+
+create or replace function rp_invite_reset(pw text) returns text
+language plpgsql security definer set search_path = public, extensions as $$
+declare c text := encode(gen_random_bytes(9),'hex');
+begin
+  perform rp_need(pw);
+  insert into rp_settings values ('invite', jsonb_build_object('code', c)) on conflict (key) do update set value = excluded.value;
+  return c;
+end $$;
+
+
 -- 실행 권한: RPC만 공개
 -- 같은 프로젝트의 다른 앱 함수는 건드리지 않도록 rp_ 함수만 지정
 revoke all on function rp_public, rp_inquire, rp_me, rp_me_save, rp_me_photo_add, rp_me_photo_delete,
   rp_auth, rp_need, rp_admin_data, rp_member_save, rp_member_approve, rp_member_token, rp_member_order, rp_member_delete,
-  rp_photo_add, rp_photo_update, rp_photo_delete, rp_inquiry_update, rp_inquiry_delete, rp_email_set, rp_facts_save, rp_pw_change,
+  rp_photo_add, rp_photo_update, rp_photo_delete, rp_inquiry_update, rp_inquiry_delete, rp_email_set, rp_facts_save, rp_pw_change, rp_join, rp_invite_reset,
   rp_can_upload from public;
 grant execute on function rp_public, rp_inquire, rp_me, rp_me_save, rp_me_photo_add, rp_me_photo_delete,
   rp_auth, rp_admin_data, rp_member_save, rp_member_approve, rp_member_token, rp_member_order, rp_member_delete,
-  rp_photo_add, rp_photo_update, rp_photo_delete, rp_inquiry_update, rp_inquiry_delete, rp_email_set, rp_facts_save, rp_pw_change,
+  rp_photo_add, rp_photo_update, rp_photo_delete, rp_inquiry_update, rp_inquiry_delete, rp_email_set, rp_facts_save, rp_pw_change, rp_join, rp_invite_reset,
   rp_can_upload to anon, authenticated;
