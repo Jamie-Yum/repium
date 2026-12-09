@@ -74,6 +74,7 @@ p{margin:0} ul{margin:0;padding:0} a{color:inherit}
 .photo{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--photo-a) 0%,var(--photo-a) 54%,var(--photo-b) 54.3%,var(--photo-c) 100%);max-width:100%}
 .photo::after{content:attr(data-label);position:absolute;left:14px;bottom:12px;font-family:var(--f-body);font-size:11px;letter-spacing:.06em;color:#fff;opacity:.85}
 .photo.soft{background:linear-gradient(160deg,var(--photo-a),var(--photo-b))}
+.photo.real{background-color:var(--photo-a);background-size:cover;background-position:center;background-repeat:no-repeat}
 
 /* 헤더 */
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:color-mix(in srgb,var(--mist) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid transparent;transition:border-color .3s}
