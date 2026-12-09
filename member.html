@@ -63,7 +63,7 @@ function render() {
       <div><b id="pvName"></b><span class="note" id="pvTitle"></span><br><span class="note" id="pvFields" style="color:var(--accent)"></span><q id="pvQuote"></q></div>
     </div>
     <form class="form" id="mf" style="margin-top:28px">
-      <div class="photo-pick"><label class="btn" style="display:inline-block">프로필 사진 ${photo ? '바꾸기' : '고르기'}<input type="file" id="pf" accept="image/*,.heic" hidden></label><span class="note" id="pn">얼굴이 잘 보이는 자연스러운 사진이면 좋습니다. 정사각형으로 잘라 자동으로 줄여 올립니다.</span></div>
+      <div class="photo-pick"><label class="btn" style="display:inline-block">프로필 사진 ${photo ? '바꾸기' : '고르기'}<input type="file" id="pf" accept="image/*,.heic" hidden></label><button class="btn" type="button" id="pcrop" ${photo ? '' : 'hidden'}>위치·크기 맞추기</button><span class="note" id="pn">얼굴이 잘 보이는 자연스러운 사진이면 좋습니다. 고른 뒤 틀에 맞게 옮기고 확대할 수 있습니다.</span></div>
       <div class="two"><label>이름<input id="f_name" maxlength="40" required value="${esc(d.name)}"></label><label>영문 이름 (선택)<input id="f_name_en" maxlength="60" value="${esc(d.name_en)}"></label></div>
       <div class="two"><label>직함<input id="f_title" maxlength="60" value="${esc(d.title)}" placeholder="예) 대표"></label><label>회사·소속<input id="f_company" maxlength="60" value="${esc(d.company)}"></label></div>
       <div class="two"><label>전문 분야 (쉼표로 최대 3개)<input id="f_fields" value="${esc((d.fields || []).join(', '))}" placeholder="예) 제조, 브랜딩, 조직문화"></label><label>리피움 합류 연도<input id="f_joined_year" inputmode="numeric" maxlength="4" value="${esc(d.joined_year || '')}" placeholder="예) 2015"></label></div>
@@ -97,17 +97,17 @@ function render() {
   };
   f.oninput = sync; sync();
 
-  app.querySelector('#pf').onchange = async e => {
-    const file = e.target.files[0]; if (!file) return; const n = app.querySelector('#pn');
+  const pick = async (file) => {
+    const n = app.querySelector('#pn');
     try {
-      n.textContent = '사진을 줄이는 중…';
-      const b = await compressImage(file, { max: 800, target: 150 * 1024, square: true });
-      n.textContent = `${kb(file.size)} → ${kb(b.size)} · 올리는 중…`;
-      photo = await uploadPhoto(b, ME.folder);
-      const img = document.createElement('img'); img.id = 'pvImg'; img.src = photo; app.querySelector('#pvImg').replaceWith(img);
-      n.textContent = `${kb(file.size)} → ${kb(b.size)}로 줄여 올렸습니다. 아래 '저장하기'를 눌러야 반영됩니다.`;
+      const r = await editProfilePhoto({ file, current: photo, folder: ME.folder, note: t => n.textContent = t }); if (!r) return;
+      photo = r.url; const img = document.createElement('img'); img.id = 'pvImg'; img.src = photo; app.querySelector('#pvImg').replaceWith(img);
+      app.querySelector('#pcrop').hidden = false;
+      n.textContent = `${kb(r.size)}로 줄여 올렸습니다. 아래 '저장하기'를 눌러야 반영됩니다.`;
     } catch (err) { n.textContent = err.message; }
   };
+  app.querySelector('#pf').onchange = e => { const file = e.target.files[0]; e.target.value = ''; if (file) pick(file); };
+  app.querySelector('#pcrop').onclick = () => pick(null);
 
   f.onsubmit = async e => {
     e.preventDefault();

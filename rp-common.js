@@ -35,7 +35,7 @@ async function decodeImage(file) {
 }
 
 async function compressImage(file, { max = 1600, target = 300 * 1024, square = false } = {}) {
-  const img = await decodeImage(file);
+  const img = file instanceof Blob ? await decodeImage(file) : file;
   let sx = 0, sy = 0, sw = img.width, sh = img.height;
   if (square) { const s = Math.min(sw, sh); sx = (sw - s) / 2; sy = (sh - s) / 2; sw = sh = s; }
   let scale = Math.min(1, max / Math.max(sw, sh));
@@ -65,3 +65,76 @@ async function uploadPhoto(blob, folder) {
 }
 
 const kb = n => Math.round(n / 1024) + 'KB';
+
+// ── 사진 맞추기(자르기·확대·이동) ──
+// 틀(aspect) 안에서 끌어 옮기고, 막대·휠·두 손가락으로 확대한다. 취소하면 null.
+function cropEditor(src, { aspect = 3 / 4, rect = null } = {}) {
+  return new Promise(done => {
+    const w = document.createElement('div'); w.className = 'modal';
+    w.innerHTML = `<div role="dialog" aria-modal="true" aria-label="사진 맞추기" style="max-width:420px">
+      <h2>사진 맞추기</h2><p class="note" style="margin:0 0 14px">사진을 끌어 옮기고, 아래 막대나 두 손가락으로 확대·축소합니다.</p>
+      <div class="crop"><canvas></canvas></div>
+      <div class="crop-zoom"><span aria-hidden="true">−</span><input type="range" min="1" max="4" step="0.01" value="1" aria-label="확대"><span aria-hidden="true">+</span></div>
+      <div class="bar" style="margin:16px 0 0;justify-content:flex-end"><button class="btn" type="button" data-x>취소</button><button class="btn pri" type="button" data-ok>적용</button></div></div>`;
+    document.body.append(w);
+    const box = w.querySelector('.crop'), cv = box.querySelector('canvas'), zr = w.querySelector('input[type=range]');
+    box.style.aspectRatio = aspect;
+    const iw = src.width, ih = src.height;
+    cv.width = iw; cv.height = ih; cv.getContext('2d').drawImage(src, 0, 0);
+    const W = box.clientWidth, H = box.clientHeight, base = Math.max(W / iw, H / ih);
+    let z = 1, x = (W - iw * base) / 2, y = (H - ih * base) / 2;
+    if (rect) { z = Math.min(4, Math.max(1, W / (rect.w * iw) / base)); x = -rect.l * iw * base * z; y = -rect.t * ih * base * z; }
+    const draw = () => {
+      const k = base * z;
+      x = Math.min(0, Math.max(W - iw * k, x)); y = Math.min(0, Math.max(H - ih * k, y));
+      cv.style.width = iw * k + 'px'; cv.style.height = ih * k + 'px'; cv.style.transform = `translate(${x}px,${y}px)`; zr.value = z;
+    };
+    const zoomAt = (nz, px, py) => { nz = Math.min(4, Math.max(1, nz)); const r = nz / z; x = px - (px - x) * r; y = py - (py - y) * r; z = nz; draw(); };
+    draw();
+    zr.oninput = () => zoomAt(+zr.value, W / 2, H / 2);
+    box.addEventListener('wheel', e => { e.preventDefault(); const b = box.getBoundingClientRect(); zoomAt(z * Math.exp(-e.deltaY * 0.002), e.clientX - b.left, e.clientY - b.top); }, { passive: false });
+    const pts = new Map(); let last = null;
+    const state = () => { const b = box.getBoundingClientRect(), p = [...pts.values()];
+      const mx = p.reduce((s, q) => s + q.x, 0) / p.length - b.left, my = p.reduce((s, q) => s + q.y, 0) / p.length - b.top;
+      return { mx, my, d: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0, n: p.length }; };
+    box.onpointerdown = e => { box.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = state(); };
+    box.onpointermove = e => {
+      if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const s = state(); if (last && s.n === last.n) { x += s.mx - last.mx; y += s.my - last.my; if (s.n > 1 && last.d) zoomAt(z * s.d / last.d, s.mx, s.my); else draw(); } last = s;
+    };
+    box.onpointerup = box.onpointercancel = e => { pts.delete(e.pointerId); last = pts.size ? state() : null; };
+    const close = v => { w.remove(); done(v); };
+    w.querySelector('[data-x]').onclick = () => close(null);
+    w.querySelector('[data-ok]').onclick = () => {
+      const k = base * z, r = { l: -x / (iw * k), t: -y / (ih * k), w: W / (iw * k) };
+      const sw = r.w * iw, sh = sw / aspect, ow = Math.round(Math.min(600, sw)), oh = Math.round(ow / aspect);
+      const out = document.createElement('canvas'); out.width = ow; out.height = oh;
+      out.getContext('2d').drawImage(src, r.l * iw, r.t * ih, sw, sh, 0, 0, ow, oh);
+      close({ canvas: out, rect: r });
+    };
+  });
+}
+
+// 프로필 사진 URL 뒤에 원본 위치와 자른 범위를 붙여 둔다: 자른사진#src=원본&r=l,t,w
+const photoSrcOf = u => {
+  const m = /#src=([^&]+)(?:&r=([\d.,-]+))?/.exec(u || '');
+  if (!m) return null; const r = m[2] ? m[2].split(',').map(Number) : null;
+  return { src: decodeURIComponent(m[1]), rect: r && r.length === 3 ? { l: r[0], t: r[1], w: r[2] } : null };
+};
+const photoUrlWith = (crop, src, r) => `${crop}#src=${encodeURIComponent(src)}&r=${[r.l, r.t, r.w].map(n => n.toFixed(4)).join(',')}`;
+
+// 새 파일이면 원본(1600px)을 따로 올려 두고, 기존 사진이면 그 원본에서 다시 자른다
+async function editProfilePhoto({ file, current, folder, note = () => {} }) {
+  let srcBlob = null, srcUrl, rect = null, src;
+  if (file) { note('사진을 읽는 중…'); srcBlob = await compressImage(file, { max: 1600, target: 300 * 1024 }); src = await decodeImage(srcBlob); }
+  else {
+    const p = photoSrcOf(current); srcUrl = p ? p.src : current.split('#')[0]; rect = p?.rect || null;
+    note('사진을 불러오는 중…'); const r = await fetch(srcUrl); if (!r.ok) throw new Error('사진을 불러오지 못했습니다.'); src = await decodeImage(await r.blob());
+  }
+  note('');
+  const c = await cropEditor(src, { aspect: 3 / 4, rect }); if (!c) return null;
+  note('올리는 중…');
+  if (srcBlob) srcUrl = await uploadPhoto(srcBlob, folder);
+  const out = await compressImage(c.canvas, { max: 800, target: 150 * 1024 });
+  return { url: photoUrlWith(await uploadPhoto(out, folder), srcUrl, c.rect), size: out.size };
+}

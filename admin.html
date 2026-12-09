@@ -159,7 +159,7 @@ function editMember(m) {
   const w = document.createElement('div'); w.className = 'modal';
   w.innerHTML = `<div><form class="form" id="mf">
     <h2>${m.id ? '멤버 수정' : '멤버 추가'}</h2>
-    <div class="photo-pick"><img id="pv" src="${esc(m.photo_url || '')}" alt=""><label class="btn" style="display:inline-block">사진 고르기<input type="file" id="pf" accept="image/*,.heic" hidden></label><span class="note" id="pn"></span></div>
+    <div class="photo-pick"><img id="pv" src="${esc(m.photo_url || '')}" alt=""><label class="btn" style="display:inline-block">사진 고르기<input type="file" id="pf" accept="image/*,.heic" hidden></label><button class="btn" type="button" id="pcrop" ${m.photo_url ? '' : 'hidden'}>위치·크기 맞추기</button><span class="note" id="pn"></span></div>
     <div class="two"><label>이름<input id="f_name" value="${esc(m.name)}" maxlength="40" required></label><label>영문 이름<input id="f_name_en" value="${esc(m.name_en)}" maxlength="60"></label></div>
     <div class="two"><label>직함<input id="f_title" value="${esc(m.title)}" maxlength="60"></label><label>회사·소속<input id="f_company" value="${esc(m.company)}" maxlength="60"></label></div>
     <div class="two"><label>전문 분야 (쉼표로 최대 3개)<input id="f_fields" value="${esc((m.fields || []).join(', '))}"></label><label>합류 연도<input id="f_joined_year" inputmode="numeric" value="${esc(m.joined_year || '')}" maxlength="4"></label></div>
@@ -171,13 +171,15 @@ function editMember(m) {
   document.body.append(w);
   let photo = m.photo_url || '';
   w.querySelector('#cx').onclick = () => w.remove();
-  w.querySelector('#pf').onchange = async e => {
-    const f = e.target.files[0]; if (!f) return; const n = w.querySelector('#pn');
-    try { n.textContent = '줄이는 중…'; const b = await compressImage(f, { max: 800, target: 150 * 1024, square: true });
-      n.textContent = `${kb(f.size)} → ${kb(b.size)} · 올리는 중…`; photo = await uploadPhoto(b, D.folder);
-      w.querySelector('#pv').src = photo; n.textContent = `${kb(f.size)} → ${kb(b.size)}`;
+  const pick = async file => {
+    const n = w.querySelector('#pn');
+    try {
+      const r = await editProfilePhoto({ file, current: photo, folder: D.folder, note: t => n.textContent = t }); if (!r) return;
+      photo = r.url; w.querySelector('#pv').src = photo; w.querySelector('#pcrop').hidden = false; n.textContent = kb(r.size);
     } catch (err) { n.textContent = err.message; }
   };
+  w.querySelector('#pf').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) pick(f); };
+  w.querySelector('#pcrop').onclick = () => pick(null);
   w.querySelector('#mf').onsubmit = async e => {
     e.preventDefault(); const v = id => w.querySelector('#f_' + id).value.trim();
     try {
