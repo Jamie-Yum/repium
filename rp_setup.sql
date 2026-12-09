@@ -15,6 +15,7 @@ create table if not exists rp_members (
   fields text[] default '{}',
   bio text default '',
   quote text default '',
+  interest text default '',
   joined_year int,
   photo_url text default '',
   sort_order int default 0,
@@ -25,6 +26,8 @@ create table if not exists rp_members (
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );
+
+alter table rp_members add column if not exists interest text default '';
 
 create table if not exists rp_photos (
   id uuid primary key default gen_random_uuid(),
@@ -98,6 +101,7 @@ create or replace function rp_clean_member(d jsonb) returns jsonb language sql i
     'fields', coalesce((select jsonb_agg(left(f,20)) from (select jsonb_array_elements_text(coalesce(d->'fields','[]')) f limit 3) x),'[]'),
     'bio', left(coalesce(d->>'bio',''),150),
     'quote', left(coalesce(d->>'quote',''),60),
+    'interest', left(coalesce(d->>'interest',''),30),
     'joined_year', case when (d->>'joined_year') ~ '^\d{4}$' then (d->>'joined_year')::int end,
     'photo_url', left(coalesce(d->>'photo_url',''),500));
 $$;
@@ -107,7 +111,7 @@ create or replace function rp_public() returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
     'members', coalesce((select jsonb_agg(jsonb_build_object('name',name,'title',title,'company',company,'fields',fields,
-        'bio',bio,'quote',quote,'joined_year',joined_year,'photo_url',photo_url) order by sort_order, created_at)
+        'bio',bio,'quote',quote,'interest',interest,'joined_year',joined_year,'photo_url',photo_url) order by sort_order, created_at)
       from rp_members where is_public and name <> ''),'[]'),
     'timeline', coalesce((select jsonb_agg(jsonb_build_object('url',url,'year',year,'caption',caption) order by year, sort_order)
       from rp_photos where status='승인' and in_timeline and year is not null),'[]'),
@@ -155,7 +159,7 @@ begin
   if c->>'photo_url' <> '' and c->>'photo_url' is distinct from m.photo_url
      and position('/rp-photos/' || rp_folder(token) || '/' in c->>'photo_url') = 0 then raise exception 'invalid photo'; end if;
   update rp_members set name=c->>'name', name_en=c->>'name_en', title=c->>'title', company=c->>'company',
-    fields=array(select jsonb_array_elements_text(c->'fields')), bio=c->>'bio', quote=c->>'quote',
+    fields=array(select jsonb_array_elements_text(c->'fields')), bio=c->>'bio', quote=c->>'quote', interest=c->>'interest',
     joined_year=(c->>'joined_year')::int, photo_url=c->>'photo_url',
     is_public = case when updated_at = created_at then true else is_public end,
     draft=null, draft_at=null, updated_at=now()
@@ -207,7 +211,7 @@ begin
     insert into rp_members(name, sort_order) values (c->>'name', coalesce((select max(sort_order)+1 from rp_members),1)) returning id into rid;
   end if;
   update rp_members set name=c->>'name', name_en=c->>'name_en', title=c->>'title', company=c->>'company',
-    fields=array(select jsonb_array_elements_text(c->'fields')), bio=c->>'bio', quote=c->>'quote',
+    fields=array(select jsonb_array_elements_text(c->'fields')), bio=c->>'bio', quote=c->>'quote', interest=c->>'interest',
     joined_year=(c->>'joined_year')::int, photo_url=c->>'photo_url',
     is_public=coalesce((d->>'is_public')::boolean, is_public), updated_at=now()
   where id = rid;

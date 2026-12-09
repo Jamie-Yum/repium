@@ -158,6 +158,7 @@ header.scrolled{border-bottom-color:var(--line)}
 .card[aria-expanded="true"] .photo::after{opacity:0}
 .card b{font-family:var(--f-display);font-weight:var(--w-display);font-size:21px;margin-top:4px}
 .card span{font-size:13px;color:var(--muted);line-height:1.6}
+.card .int{font-style:normal;font-size:12px;color:var(--muted)}
 .card em{font-style:normal;font-family:var(--f-body);font-size:11px;letter-spacing:.04em;color:var(--tide)}
 .card:focus-visible{outline:2px solid var(--tide);outline-offset:4px}
 .hint{margin-top:8px;font-size:13px;color:var(--muted)}
@@ -454,7 +455,7 @@ const card=m=>`
     <div class="photo soft ${m.photo_url?'real':''}" data-label="${m.photo_url?'':'프로필 사진'}" ${m.photo_url?`style="background-image:url('${esc(m.photo_url)}')"`:''}>
       <div class="q"><small>나에게 리피움은</small>“${esc(m.quote||'멤버가 직접 쓴 한 문장이 여기에 들어갑니다.')}”</div>
     </div>
-    <b>${esc(m.name)}</b><span>${esc([m.title,m.company].filter(Boolean).join(' · '))}</span><em>${esc((m.fields||[]).join(' · '))}</em>
+    <b>${esc(m.name)}</b><span>${esc([m.title,m.company].filter(Boolean).join(' · '))}</span><em>${esc((m.fields||[]).join(' · '))}</em>${m.interest?`<i class="int">요즘 관심사 · ${esc(m.interest)}</i>`:''}
   </button>`;
 strip.innerHTML=Array.from({length:7},()=>card({name:'멤버 이름',title:'직함',company:'회사',fields:['전문 분야']})).join('');
 strip.addEventListener('click',e=>{

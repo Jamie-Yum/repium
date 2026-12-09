@@ -74,7 +74,7 @@ function render() {
 }
 
 // ── 멤버 ──
-const LABELS = { name: '이름', name_en: '영문 이름', title: '직함', company: '회사·소속', fields: '전문 분야', bio: '소개', quote: '리피움 한 문장', joined_year: '합류 연도', photo_url: '사진' };
+const LABELS = { name: '이름', name_en: '영문 이름', title: '직함', company: '회사·소속', fields: '전문 분야', bio: '소개', quote: '리피움 한 문장', interest: '관심사', joined_year: '합류 연도', photo_url: '사진' };
 const show = (k, v) => k === 'fields' ? (v || []).join(', ') : k === 'photo_url' ? (v ? '<img class="thumb" src="' + esc(v) + '" alt="">' : '') : esc(v ?? '');
 
 function members() {
@@ -165,6 +165,7 @@ function editMember(m) {
     <div class="two"><label>전문 분야 (쉼표로 최대 3개)<input id="f_fields" value="${esc((m.fields || []).join(', '))}"></label><label>합류 연도<input id="f_joined_year" inputmode="numeric" value="${esc(m.joined_year || '')}" maxlength="4"></label></div>
     <label>소개 (150자)<textarea id="f_bio" maxlength="150">${esc(m.bio)}</textarea></label>
     <label>리피움 한 문장 (60자)<input id="f_quote" value="${esc(m.quote)}" maxlength="60"></label>
+    <label>요즘 관심사 (30자)<input id="f_interest" value="${esc(m.interest)}" maxlength="30"></label>
     <label class="chk"><input type="checkbox" id="f_pub" ${m.is_public ? 'checked' : ''}>홈페이지에 공개</label>
     <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" type="button" id="cx">취소</button><button class="btn pri" type="submit">저장</button></div>
   </form></div>`;
@@ -185,7 +186,7 @@ function editMember(m) {
     try {
       const isNew = !m.id;
       const nid = await rpc('rp_member_save', { pw: PW, d: { id: m.id || '', name: v('name'), name_en: v('name_en'), title: v('title'), company: v('company'),
-        fields: v('fields').split(',').map(s => s.trim()).filter(Boolean).slice(0, 3), bio: v('bio'), quote: v('quote'),
+        fields: v('fields').split(',').map(s => s.trim()).filter(Boolean).slice(0, 3), bio: v('bio'), quote: v('quote'), interest: v('interest'),
         joined_year: v('joined_year'), photo_url: photo, is_public: w.querySelector('#f_pub').checked } });
       w.remove(); await load();
       if (isNew) showLink(D.members.find(x => x.id === nid), v('name')); else toast('저장했습니다');

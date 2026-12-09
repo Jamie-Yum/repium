@@ -57,10 +57,10 @@ function render() {
   <section>
     <h1>${esc(ME.live.name || d.name || '')}님, 반갑습니다.</h1>
     <p class="sub">저장하면 바로 홈페이지에 반영됩니다. 나중에 고칠 때도 단톡방의 등록 링크에서 이름만 적으면 이 화면으로 돌아옵니다.</p>
-    ${ME.live.is_public ? `<div class="status ok">지금 홈페이지에 공개되어 있습니다.</div>` : ''}
+    ${ME.live.is_public ? `<div class="status ok" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">지금 홈페이지에 공개되어 있습니다.<a class="btn sm" href="./#people" target="_blank" rel="noopener">리피움 홈페이지 보기 →</a></div>` : ''}
     <div class="preview" aria-label="홈페이지에 보이는 모습">
       ${photo ? `<img id="pvImg" src="${esc(photo)}" alt="">` : '<div class="blank" id="pvImg"></div>'}
-      <div><b id="pvName"></b><span class="note" id="pvTitle"></span><br><span class="note" id="pvFields" style="color:var(--accent)"></span><q id="pvQuote"></q></div>
+      <div><b id="pvName"></b><span class="note" id="pvTitle"></span><br><span class="note" id="pvFields" style="color:var(--accent)"></span><span class="note" id="pvInterest" style="display:block;margin-top:6px"></span><q id="pvQuote"></q></div>
     </div>
     <form class="form" id="mf" style="margin-top:28px">
       <div class="photo-pick"><label class="btn" style="display:inline-block">프로필 사진 ${photo ? '바꾸기' : '고르기'}<input type="file" id="pf" accept="image/*,.heic" hidden></label><button class="btn" type="button" id="pcrop" ${photo ? '' : 'hidden'}>위치·크기 맞추기</button><span class="note" id="pn">얼굴이 잘 보이는 자연스러운 사진이면 좋습니다. 고른 뒤 틀에 맞게 옮기고 확대할 수 있습니다.</span></div>
@@ -69,6 +69,7 @@ function render() {
       <div class="two"><label>전문 분야 (쉼표로 최대 3개)<input id="f_fields" value="${esc((d.fields || []).join(', '))}" placeholder="예) 제조, 브랜딩, 조직문화"></label><label>리피움 합류 연도<input id="f_joined_year" inputmode="numeric" maxlength="4" value="${esc(d.joined_year || '')}" placeholder="예) 2015"></label></div>
       <label>짧은 소개<textarea id="f_bio" maxlength="150" placeholder="어떤 일을 하고, 요즘 어떤 고민을 하는지 편하게 적어 주세요.">${esc(d.bio)}</textarea><span class="count" data-for="f_bio"></span></label>
       <label>나에게 리피움은 어떤 곳인가요? (한 문장)<input id="f_quote" maxlength="60" value="${esc(d.quote)}" placeholder="예) 답을 몰라도 괜찮은 몇 안 되는 자리"><span class="count" data-for="f_quote"></span></label>
+      <label>요즘 관심사 (한 가지)<input id="f_interest" maxlength="30" value="${esc(d.interest)}" placeholder="예) 마라톤, 다도, 아이와 캠핑"><span class="count" data-for="f_interest"></span></label>
       <button class="btn pri" type="submit">저장하기</button>
     </form>
   </section>
@@ -93,6 +94,7 @@ function render() {
     app.querySelector('#pvTitle').textContent = [v('title'), v('company')].filter(Boolean).join(' · ');
     app.querySelector('#pvFields').textContent = v('fields').split(',').map(s => s.trim()).filter(Boolean).slice(0, 3).join(' · ');
     app.querySelector('#pvQuote').textContent = v('quote');
+    app.querySelector('#pvInterest').textContent = v('interest') ? '요즘 관심사 · ' + v('interest') : '';
     app.querySelectorAll('.count').forEach(c => { const el = app.querySelector('#' + c.dataset.for); c.textContent = `${el.value.length} / ${el.maxLength}`; });
   };
   f.oninput = sync; sync();
@@ -113,7 +115,7 @@ function render() {
     e.preventDefault();
     try {
       await rpc('rp_me_save', { token: K, d: { name: v('name'), name_en: v('name_en'), title: v('title'), company: v('company'),
-        fields: v('fields').split(',').map(s => s.trim()).filter(Boolean).slice(0, 3), bio: v('bio'), quote: v('quote'),
+        fields: v('fields').split(',').map(s => s.trim()).filter(Boolean).slice(0, 3), bio: v('bio'), quote: v('quote'), interest: v('interest'),
         joined_year: v('joined_year'), photo_url: photo } });
       toast('저장했습니다. 홈페이지에 바로 반영됩니다.'); load(); scrollTo(0, 0);
     } catch (err) { toast(err.message); }
